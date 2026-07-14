@@ -55,8 +55,8 @@ export function UserParking() {
 
         {!lot && (
           <div className="up-empty">
-            <p>暂无停车场数据</p>
-            <p className="up-empty-sub">请联系管理员创建停车场布局</p>
+            <p>暂无当前地图</p>
+            <p className="up-empty-sub">请管理员在「停车场管理」中将布局设为当前地图</p>
             <button className="btn btn-link" onClick={() => navigate('/login')}>管理员登录</button>
           </div>
         )}
@@ -74,15 +74,18 @@ export function UserParking() {
             </div>
 
             <div className="up-spot-list">
-              {lot.spots.map(s => (
+              {lot.spots.map((s) => (
                 <div key={s.id} className={`up-spot-card ${s.occupied ? 'occ' : 'free'}`}>
                   <span className="up-spot-num">{s.number}</span>
-                  <span className="up-spot-status">{s.occupied ? '🟥 有车' : '🟩 空闲'}</span>
-                  {s.occupied && s.carInfo && (
+                  {s.occupied ? (
                     <div className="up-spot-car">
-                      <span>🚗 {s.carInfo.plate || '—'}</span>
-                      <span>车型: {s.carInfo.model || '—'}</span>
+                      <span className="up-spot-plate">{s.carInfo?.plate || '已占用'}</span>
+                      <span>首次: {s.carInfo?.firstSeen || s.carInfo?.entryTime || '—'}</span>
+                      <span>末次: {s.carInfo?.lastSeen || s.carInfo?.entryTime || '—'}</span>
+                      {s.carInfo?.model && <span>车型: {s.carInfo.model}</span>}
                     </div>
+                  ) : (
+                    <span className="up-spot-status">🟩 空闲</span>
                   )}
                   {s.scriptId && (
                     <button

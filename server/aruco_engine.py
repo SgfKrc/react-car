@@ -10,6 +10,8 @@ import numpy as np
 # 与用户提供的标记格式一致：4x4 词典，边长 101mm
 ARUCO_DICTS = ('DICT_4X4_50', 'DICT_4X4_100', 'DICT_4X4_250', 'DICT_4X4_1000')
 MARKER_SIZE_M = 0.101
+# 仅车位 1–4 有效，其它 ID 检测后丢弃、不写入绑定
+ALLOWED_ARUCO_IDS = frozenset({1, 2, 3, 4})
 
 
 def _make_detector_params() -> cv2.aruco.DetectorParameters:
@@ -206,10 +208,13 @@ class ArucoEngine:
 
         results: list[dict[str, Any]] = []
         for item in found:
+            marker_id = int(item['id'])
+            if marker_id not in ALLOWED_ARUCO_IDS:
+                continue
             corners = np.array(item['corners'], dtype=np.float32)
             distance_m = _estimate_distance_m(corners, w, h, self.marker_size_m)
             results.append({
-                'id': item['id'],
+                'id': marker_id,
                 'rect': item['rect'],
                 'center': item['center'],
                 'corners': item['corners'],

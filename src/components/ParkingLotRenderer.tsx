@@ -80,31 +80,32 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
       ctx.strokeRect(x, y, w.width * scale, w.height * scale);
     }
 
-    // Spots
+    // Spots：空闲绿 / 占用红，占用时显示车牌
     for (const s of layout.spots) {
       const x = m2sx(s.x - s.width / 2);
       const y = m2sy(s.y - s.height / 2);
       const sw = s.width * scale;
       const sh = s.height * scale;
 
-      ctx.fillStyle = s.occupied ? '#ffcdd2' : '#a5d6a7';
+      ctx.fillStyle = s.occupied ? '#e53935' : '#a5d6a7';
       ctx.fillRect(x, y, sw, sh);
-      ctx.strokeStyle = s.occupied ? '#c62828' : '#555';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = s.occupied ? '#b71c1c' : '#555';
+      ctx.lineWidth = 1.5;
       ctx.strokeRect(x, y, sw, sh);
 
-      const fsz = Math.max(8, Math.min(scale * 0.4, 13));
-      ctx.fillStyle = s.occupied ? '#c62828' : '#333';
-      ctx.font = `bold ${fsz}px sans-serif`;
+      const fsz = Math.max(8, Math.min(scale * 0.38, 13));
       ctx.textAlign = 'center';
+      ctx.fillStyle = s.occupied ? '#fff' : '#333';
+      ctx.font = `bold ${fsz}px sans-serif`;
       ctx.textBaseline = 'middle';
-      ctx.fillText(s.number, x + sw / 2, y + sh / 2);
 
-      if (s.occupied && s.carInfo) {
-        ctx.font = `${fsz - 1}px sans-serif`;
-        ctx.textBaseline = 'bottom';
-        ctx.fillStyle = '#555';
-        ctx.fillText(s.carInfo.plate, x + sw / 2, y - 2);
+      if (s.occupied && s.carInfo?.plate) {
+        ctx.fillText(s.number, x + sw / 2, y + sh * 0.32);
+        const plateSize = Math.max(7, fsz - 1);
+        ctx.font = `bold ${plateSize}px sans-serif`;
+        ctx.fillText(s.carInfo.plate, x + sw / 2, y + sh * 0.62);
+      } else {
+        ctx.fillText(s.number, x + sw / 2, y + sh / 2);
       }
     }
 

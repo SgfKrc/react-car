@@ -40,21 +40,23 @@
 }
 .ufc-car-card {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   padding: 12px 14px;
-  background: #fff;
+  background: #ffcdd2;
   border-radius: 10px;
-  border: 1px solid #ffcdd2;
+  border: 1px solid #e57373;
   font-size: 13px;
 }
 .ufc-spot-num {
   font-weight: 700;
-  color: #c62828;
-  background: #ffebee;
+  color: #b71c1c;
+  background: rgba(255,255,255,0.55);
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 12px;
 }
-.ufc-plate { font-weight: 600; color: #333; flex: 1; }
+.ufc-plate { font-weight: 700; color: #c62828; font-size: 15px; }
+.ufc-time { color: #666; font-size: 11px; }
 .ufc-model { color: #888; font-size: 12px; }

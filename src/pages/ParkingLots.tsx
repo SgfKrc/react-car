@@ -7,15 +7,15 @@ import './ParkingLots.css';
 
 export function ParkingLots() {
   const navigate = useNavigate();
-  const { layouts, updateSpot, getActiveId, setActiveId } = useParkingLotStore();
-  const activeId = getActiveId();
-  const [selLayout, setSelLayout] = useState<ParkingLotLayout | null>(null);
+  const { layouts, updateSpot, activeId, setActiveId } = useParkingLotStore();
+  const [selLayoutId, setSelLayoutId] = useState<string | null>(null);
   const [editSpot, setEditSpot] = useState<ParkingSpot | null>(null);
   const [form, setForm] = useState({ plate: '', model: '', billing: 0 });
 
   const allScripts = useMemo(() => scriptRecorder.loadScripts(), []);
 
-  const selectedLayout = selLayout ?? layouts[0] ?? null;
+  const selectedLayout =
+    layouts.find((l) => l.id === (selLayoutId ?? activeId ?? layouts[0]?.id)) ?? null;
 
   /** Open edit modal for a spot */
   const openEdit = (spot: ParkingSpot) => {
@@ -44,12 +44,17 @@ export function ParkingLots() {
   /** Save car info */
   const saveCarInfo = () => {
     if (!editSpot || !selectedLayout) return;
+    const now = new Date().toLocaleString('zh-CN');
     updateSpot(selectedLayout.id, editSpot.id, {
+      occupied: true,
       carInfo: {
         plate: form.plate,
         model: form.model,
         billing: form.billing,
-        entryTime: editSpot.carInfo?.entryTime ?? new Date().toLocaleString('zh-CN'),
+        entryTime: editSpot.carInfo?.entryTime ?? now,
+        firstSeen: editSpot.carInfo?.firstSeen ?? now,
+        lastSeen: now,
+        source: editSpot.carInfo?.source ?? 'manual',
       },
     });
     setEditSpot(null);
@@ -99,7 +104,7 @@ export function ParkingLots() {
               <button
                 key={l.id}
                 className={`pl-layout-item ${selectedLayout?.id === l.id ? 'active' : ''}`}
-                onClick={() => setSelLayout(l)}
+                onClick={() => setSelLayoutId(l.id)}
               >
                 <span className="pl-layout-name">{l.name}</span>
                 <span className="pl-layout-meta">{l.spots.filter(s => s.occupied).length}/{l.spots.length} 占用</span>
@@ -147,25 +152,31 @@ export function ParkingLots() {
             </div>
           )}
 
-          {selectedLayout && selectedLayout.spots.length > 0 && (
+              {selectedLayout && selectedLayout.spots.length > 0 && (
             <div className="pl-spot-grid">
-              {selectedLayout.spots.map(spot => (
+              {selectedLayout.spots.map((spot) => (
                 <div
                   key={spot.id}
                   className={`pl-spot-card ${spot.occupied ? 'occupied' : 'vacant'}`}
                   onClick={() => openEdit(spot)}
                 >
                   <span className="pl-spot-num">{spot.number}</span>
-                  <span className="pl-spot-status">{spot.occupied ? '🟥 有车' : '🟩 空闲'}</span>
+                  {spot.occupied ? (
+                    <div className="pl-spot-car">
+                      <span className="pl-spot-plate">{spot.carInfo?.plate || '已占用'}</span>
+                      <span className="pl-spot-time">
+                        首次: {spot.carInfo?.firstSeen || spot.carInfo?.entryTime || '—'}
+                      </span>
+                      <span className="pl-spot-time">
+                        末次: {spot.carInfo?.lastSeen || spot.carInfo?.entryTime || '—'}
+                      </span>
+                      {spot.carInfo?.model && <span>车型: {spot.carInfo.model}</span>}
+                    </div>
+                  ) : (
+                    <span className="pl-spot-status">🟩 空闲</span>
+                  )}
                   {spot.scriptId && (
                     <span className="pl-spot-script">📜 {spotScriptLabel(spot.scriptId)}</span>
-                  )}
-                  {spot.occupied && spot.carInfo && (
-                    <div className="pl-spot-car">
-                      <span>🚗 {spot.carInfo.plate || '—'}</span>
-                      <span>车型: {spot.carInfo.model || '—'}</span>
-                      <span>计费: ¥{spot.carInfo.billing.toFixed(2)}</span>
-                    </div>
                   )}
                 </div>
               ))}

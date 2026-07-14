@@ -3,6 +3,12 @@ export interface CarInfo {
   model: string;
   billing: number;
   entryTime: string;
+  /** 首次扫描到该车牌的时间 */
+  firstSeen?: string;
+  /** 最后一次扫描到该车牌的时间 */
+  lastSeen?: string;
+  /** 占用信息来源 */
+  source?: 'manual' | 'recognition';
 }
 
 export interface ParkingSpot {

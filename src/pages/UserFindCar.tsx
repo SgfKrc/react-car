@@ -5,9 +5,9 @@ import './UserFindCar.css';
 
 export function UserFindCar() {
   const navigate = useNavigate();
-  const { layouts } = useParkingLotStore();
-  const lot = layouts[0] ?? null;
-  const occupiedSpots = lot?.spots.filter(s => s.occupied) ?? [];
+  const { getActiveLayout } = useParkingLotStore();
+  const lot = getActiveLayout();
+  const occupiedSpots = lot?.spots.filter((s) => s.occupied) ?? [];
 
   return (
     <div className="ufc-page">
@@ -17,7 +17,9 @@ export function UserFindCar() {
       </header>
 
       <div className="ufc-body">
-        {!lot && <p className="ufc-empty">暂无停车场数据</p>}
+        {!lot && (
+          <p className="ufc-empty">暂无当前地图，请管理员在「停车场管理」中设为当前地图</p>
+        )}
 
         {lot && (
           <>
@@ -28,11 +30,17 @@ export function UserFindCar() {
             {occupiedSpots.length === 0 && <p className="ufc-empty">暂无已登记的车辆</p>}
 
             <div className="ufc-car-list">
-              {occupiedSpots.map(s => (
+              {occupiedSpots.map((s) => (
                 <div key={s.id} className="ufc-car-card">
                   <span className="ufc-spot-num">{s.number}</span>
                   <span className="ufc-plate">{s.carInfo?.plate || '未登记'}</span>
-                  <span className="ufc-model">{s.carInfo?.model || '—'}</span>
+                  <span className="ufc-time">
+                    首次: {s.carInfo?.firstSeen || s.carInfo?.entryTime || '—'}
+                  </span>
+                  <span className="ufc-time">
+                    末次: {s.carInfo?.lastSeen || s.carInfo?.entryTime || '—'}
+                  </span>
+                  {s.carInfo?.model && <span className="ufc-model">{s.carInfo.model}</span>}
                 </div>
               ))}
             </div>

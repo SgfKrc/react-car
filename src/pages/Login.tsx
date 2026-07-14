@@ -28,15 +28,18 @@ export function Login() {
           type="password"
           placeholder="输入管理员密码"
           value={pwd}
-          onChange={e => { setPwd(e.target.value); setErr(''); }}
-          onKeyDown={e => e.key === 'Enter' && handleLogin()}
+          onChange={(e) => {
+            setPwd(e.target.value);
+            setErr('');
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
           autoFocus
         />
         {err && <p className="login-err">{err}</p>}
-        <button className="btn btn-primary login-btn" onClick={handleLogin}>
+        <button type="button" className="btn btn-primary login-btn" onClick={handleLogin}>
           登录
         </button>
-        <button className="btn btn-link" onClick={() => navigate('/user')}>
+        <button type="button" className="btn btn-link" onClick={() => navigate('/user')}>
           进入用户端 →
         </button>
       </div>

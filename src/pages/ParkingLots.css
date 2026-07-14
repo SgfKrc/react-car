@@ -135,13 +135,16 @@
   border-color: #c8e6c9;
 }
 .pl-spot-card.occupied {
-  background: #ffebee;
-  border-color: #ffcdd2;
+  background: #ffcdd2;
+  border-color: #e57373;
 }
 .pl-spot-num {
   font-size: 16px;
   font-weight: 700;
   color: #333;
+}
+.pl-spot-card.occupied .pl-spot-num {
+  color: #b71c1c;
 }
 .pl-spot-status {
   font-size: 12px;
@@ -155,6 +158,16 @@
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid rgba(0,0,0,0.08);
+}
+.pl-spot-plate {
+  font-size: 15px;
+  font-weight: 700;
+  color: #c62828;
+  letter-spacing: 0.5px;
+}
+.pl-spot-time {
+  font-size: 11px;
+  color: #777;
 }
 
 /* ── Modal ── */

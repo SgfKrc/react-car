@@ -67,13 +67,19 @@
   font-size: 13px;
 }
 .up-spot-card.free { background: #e8f5e9; border-color: #c8e6c9; }
-.up-spot-card.occ { background: #ffebee; border-color: #ffcdd2; }
+.up-spot-card.occ { background: #ffcdd2; border-color: #e57373; }
 .up-spot-num { font-weight: 700; font-size: 15px; color: #333; }
+.up-spot-card.occ .up-spot-num { color: #b71c1c; }
 .up-spot-status { font-size: 12px; }
 .up-spot-car {
   font-size: 11px; color: #555; margin-top: 4px;
   padding-top: 4px; border-top: 1px solid rgba(0,0,0,0.08);
   display: flex; flex-direction: column; gap: 2px;
+}
+.up-spot-plate {
+  font-size: 14px;
+  font-weight: 700;
+  color: #c62828;
 }
 .up-nav-btn {
   margin-top: 6px;

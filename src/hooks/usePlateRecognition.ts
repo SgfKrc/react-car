@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { netPreferences } from '../utils/preferences';
+import { applySpotBindingsToActiveLot } from '../utils/syncSpotBindings';
 
 export interface PlateRect {
   x: number;
@@ -79,6 +80,7 @@ export function usePlateRecognition(enabled: boolean) {
   const [status, setStatus] = useState('');
   const [detectMode, setDetectMode] = useState('');
   const wsRef = useRef<WebSocket | null>(null);
+  const lastSyncedRef = useRef('');
 
   const syncConfig = useCallback(() => {
     const cfg = netPreferences.get();
@@ -121,6 +123,26 @@ export function usePlateRecognition(enabled: boolean) {
         setPlateRecords(data.plate_records ?? []);
         setSpotBindings(data.spot_bindings ?? []);
         setDetectMode(data.detect_mode ?? '');
+
+        const stable = data.spot_bindings ?? [];
+        if (stable.length > 0) {
+          const fingerprint = stable
+            .map((b) =>
+              [
+                b.aruco_id,
+                b.plate_no,
+                b.plate_first_seen ?? b.first_seen ?? '',
+                b.plate_last_seen ?? b.last_seen ?? '',
+              ].join(':'),
+            )
+            .sort()
+            .join('|');
+          if (fingerprint !== lastSyncedRef.current) {
+            lastSyncedRef.current = fingerprint;
+            applySpotBindingsToActiveLot(stable);
+          }
+        }
+
         if (data.error && data.warning) {
           setStatus(data.warning);
         } else if (data.warning) {
