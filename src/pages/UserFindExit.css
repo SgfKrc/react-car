@@ -1,0 +1,47 @@
+.ufe-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #f5f5f5;
+}
+.ufe-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+  background: #fff;
+  border-bottom: 1px solid #ddd;
+}
+.ufe-header h2 { margin: 0; font-size: 18px; }
+.ufe-body {
+  flex: 1;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  overflow-y: auto;
+}
+.ufe-empty { color: #999; font-size: 15px; margin-top: 40px; text-align: center; }
+.ufe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 500px;
+}
+.ufe-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  border: 1px solid #e8e8e8;
+}
+.ufe-icon { font-size: 32px; }
+.ufe-label { font-weight: 700; font-size: 15px; color: #333; }
+.ufe-pos { font-size: 12px; color: #888; }
+.ufe-dir { font-size: 12px; color: #666; background: #f0f0f0; padding: 2px 10px; border-radius: 4px; }

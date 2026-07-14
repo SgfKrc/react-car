@@ -11,6 +11,7 @@ import { useParkingLotStore } from '../hooks/useParkingLotStore';
 import { ParkingLotLayout } from '../types/ParkingLot';
 import { SimControl } from '../hooks/useCarSimulation';
 import { CarDirection } from '../protocol/CarEnum';
+import { CarEncode } from '../protocol/CarEncode';
 import { scriptRecorder } from '../services/ScriptRecorder';
 import { CarScript } from '../services/ScriptRecorder';
 import { buildGrid, findPath, simplifyPath } from '../utils/pathPlanner';
@@ -267,15 +268,16 @@ export function ScriptRecord() {
   const handlePreset = useCallback(
     (speedX: number, speedY: number, rotate: CarDirection | null) => {
       onSimControl({ speedX, speedY, rotate });
-      if (script.recording) {
-        const isStop = speedX === 0 && speedY === 0 && !rotate;
-        if (isStop) {
-          script.handleButton(CarDirection.Stop);
-        } else if (rotate) {
-          script.handleButton(rotate);
-        } else {
-          script.handleSpeed(speedX, speedY);
-        }
+      if (!scriptRecorder.isRecording()) return;
+
+      if (speedX === 0 && speedY === 0) {
+        // Zero speed = stop — record immediate stop command
+        const msg = CarEncode.ButtonCarEncode(CarDirection.Stop);
+        scriptRecorder.record(msg, 0, 0, null, scriptRecorder.getElapsedMs());
+      } else if (rotate != null) {
+        script.handleButton(rotate);
+      } else {
+        script.handleSpeed(speedX, speedY);
       }
     },
     [onSimControl, script],

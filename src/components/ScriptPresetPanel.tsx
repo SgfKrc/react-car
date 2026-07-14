@@ -3,6 +3,7 @@ import { CarDirection } from '../protocol/CarEnum';
 import './ScriptPresetPanel.css';
 
 const MAX_OMEGA = 1.8; // rad/s — must match useCarSimulation
+const PRESET_SPEED = 50; // 0–100, 预设动作的行进速度（50 = 半速）
 
 interface ScriptPresetPanelProps {
   disabled?: boolean;
@@ -12,6 +13,7 @@ interface ScriptPresetPanelProps {
 export function ScriptPresetPanel({ disabled, onControl }: ScriptPresetPanelProps) {
   const [moveSec, setMoveSec] = useState('1');
   const [angleDeg, setAngleDeg] = useState('90');
+  const [stopSec, setStopSec] = useState('2');
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   const clearTimers = useCallback(() => {
@@ -36,15 +38,23 @@ export function ScriptPresetPanel({ disabled, onControl }: ScriptPresetPanelProp
   const presetForward = useCallback(() => {
     if (disabled) return;
     clearTimers();
-    onControl(0, 100, null);
-    schedule(() => onControl(0, 0, null), moveMs());
+    onControl(0, PRESET_SPEED, null);
+    schedule(() => {
+      // 0.5s brake as emergency stop (no visible backward movement on map)
+      onControl(0, 0, CarDirection.Brake);
+      schedule(() => onControl(0, 0, null), 500);
+    }, moveMs());
   }, [disabled, onControl, clearTimers, schedule, moveMs]);
 
   const presetBackward = useCallback(() => {
     if (disabled) return;
     clearTimers();
-    onControl(0, -100, null);
-    schedule(() => onControl(0, 0, null), moveMs());
+    onControl(0, -PRESET_SPEED, null);
+    schedule(() => {
+      // 0.5s brake as emergency stop
+      onControl(0, 0, CarDirection.Brake);
+      schedule(() => onControl(0, 0, null), 500);
+    }, moveMs());
   }, [disabled, onControl, clearTimers, schedule, moveMs]);
 
   const presetRotate = useCallback(
@@ -60,11 +70,16 @@ export function ScriptPresetPanel({ disabled, onControl }: ScriptPresetPanelProp
     [disabled, angleDeg, onControl, clearTimers, schedule],
   );
 
+  /** Wait: stop the car and sleep for stopSec seconds.
+   *  The timer gap in the recorded script creates a buffer between actions. */
   const presetStop = useCallback(() => {
     if (disabled) return;
     clearTimers();
+    const sec = Math.max(0.5, Math.min(60, Number(stopSec) || 2));
     onControl(0, 0, CarDirection.Stop);
-  }, [disabled, onControl, clearTimers]);
+    // The timer itself creates the gap — no need for active braking
+    schedule(() => onControl(0, 0, CarDirection.Stop), Math.round(sec * 1000));
+  }, [disabled, stopSec, onControl, clearTimers, schedule]);
 
   return (
     <section className="script-preset-panel">
@@ -141,12 +156,24 @@ export function ScriptPresetPanel({ disabled, onControl }: ScriptPresetPanelProp
 
       <div className="script-preset-row">
         <label className="script-preset-label">停止</label>
+        <div className="script-preset-input-group">
+          <input
+            className="script-preset-input"
+            type="number"
+            min={0.5}
+            max={60}
+            step={0.5}
+            value={stopSec}
+            onChange={(e) => setStopSec(e.target.value)}
+          />
+          <span className="script-preset-unit">s</span>
+        </div>
         <button
           type="button"
           className="script-preset-btn stop"
           disabled={disabled}
           onClick={presetStop}
-          title="立即停止"
+          title={`停止 ${stopSec} 秒`}
         >
           ■ 停止
         </button>

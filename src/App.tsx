@@ -7,8 +7,20 @@ import { MecanumWheel } from './pages/MecanumWheel';
 import { ScriptRecord } from './pages/ScriptRecord';
 import { ParkingEditor } from './pages/ParkingEditor';
 import { ParkingLots } from './pages/ParkingLots';
+import { Login } from './pages/Login';
+import { UserParking } from './pages/UserParking';
+import { UserFindCar } from './pages/UserFindCar';
+import { UserFindExit } from './pages/UserFindExit';
 import { tcpClient } from './tcp/TCPClientManager';
 import { applyNetPreferences } from './utils/preferences';
+import './App.css';
+
+/** Route guard: redirects to /login if not authenticated */
+function AdminRoute({ children }: { children: JSX.Element }) {
+  const isAdmin = localStorage.getItem('admin_logged_in') === 'true';
+  if (!isAdmin) return <Navigate to="/login" replace />;
+  return children;
+}
 
 export function App() {
   useEffect(() => {
@@ -25,15 +37,27 @@ export function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<NetworkSettings />} />
-      <Route path="/index" element={<Index />} />
-      <Route path="/remote" element={<RemoteControl />} />
-      <Route path="/mecanum" element={<MecanumWheel />} />
-      <Route path="/script-record" element={<ScriptRecord />} />
-      <Route path="/parking-editor" element={<ParkingEditor />} />
-      <Route path="/parking-lots" element={<ParkingLots />} />
+      {/* ── Public / User routes ── */}
+      <Route path="/user" element={<UserParking />} />
+      <Route path="/user/find-car" element={<UserFindCar />} />
+      <Route path="/user/find-exit" element={<UserFindExit />} />
+
+      {/* ── Admin auth ── */}
+      <Route path="/login" element={<Login />} />
+
+      {/* ── Admin (protected) routes ── */}
+      <Route path="/network" element={<AdminRoute><NetworkSettings /></AdminRoute>} />
+      <Route path="/index" element={<AdminRoute><Index /></AdminRoute>} />
+      <Route path="/remote" element={<AdminRoute><RemoteControl /></AdminRoute>} />
+      <Route path="/mecanum" element={<AdminRoute><MecanumWheel /></AdminRoute>} />
+      <Route path="/script-record" element={<AdminRoute><ScriptRecord /></AdminRoute>} />
+      <Route path="/parking-editor" element={<AdminRoute><ParkingEditor /></AdminRoute>} />
+      <Route path="/parking-lots" element={<AdminRoute><ParkingLots /></AdminRoute>} />
+
+      {/* ── Fallbacks ── */}
       <Route path="/mapping" element={<Navigate to="/script-record" replace />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/" element={<Navigate to="/user" replace />} />
+      <Route path="*" element={<Navigate to="/user" replace />} />
     </Routes>
   );
 }

@@ -12,10 +12,10 @@ const BUTTONS: { label: string; key: string; direction?: CarDirection }[] = [
 ];
 
 const MOVE_SPEED: Partial<Record<CarDirection, [number, number]>> = {
-  [CarDirection.Front]: [0, 100],
-  [CarDirection.After]: [0, -100],
-  [CarDirection.Left]: [-100, 0],
-  [CarDirection.Right]: [100, 0],
+  [CarDirection.Front]: [0, 50],
+  [CarDirection.After]: [0, -50],
+  [CarDirection.Left]: [-50, 0],
+  [CarDirection.Right]: [50, 0],
 };
 
 const ROTATE_DIRS = new Set([CarDirection.LeftRotate, CarDirection.RightRotate]);

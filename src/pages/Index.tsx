@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
+import { LogoutBtn } from './Login';
 import './Index.css';
 
 const ITEMS = [
-  { text: '麦科朗姆', path: '/mecanum', icon: '⛞' },
+  { text: '小车调试', path: '/mecanum', icon: '⛞' },
   { text: '单独控制', path: '/remote', icon: '🎮' },
   { text: '脚本录制', path: '/script-record', icon: '📝' },
   { text: '停车场编辑', path: '/parking-editor', icon: '🗺️' },
@@ -14,7 +15,10 @@ export function Index() {
 
   return (
     <div className="page index-page">
-      <h1 className="page-title">智慧小车</h1>
+      <div className="index-top-bar">
+        <h1 className="page-title" style={{ margin: 0 }}>智慧小车</h1>
+        <LogoutBtn />
+      </div>
       <div className="index-cards">
         {ITEMS.map((item) => (
           <button
@@ -28,8 +32,8 @@ export function Index() {
           </button>
         ))}
       </div>
-      <button type="button" className="btn btn-link" onClick={() => navigate('/')}>
-        重新连接
+      <button type="button" className="btn btn-link" onClick={() => navigate('/network')}>
+        网络配置
       </button>
     </div>
   );
