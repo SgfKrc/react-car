@@ -2,16 +2,18 @@ import { useCallback, useRef, useState } from 'react';
 import { CarDirection } from '../protocol/CarEnum';
 import './ScriptPresetPanel.css';
 
-const MAX_OMEGA = 1.8; // rad/s — must match useCarSimulation
-const PRESET_SPEED = 50; // 0–100, 预设动作的行进速度（50 = 半速）
+const MAX_OMEGA = 1.4; // rad/s — 实测真实小车转速 ≈80°/s = 1.4 rad/s（与 useCarSimulation 同步）
+const PRESET_SPEED = 100; // 0–100, 预设动作的行进速度（100 → 真实小车 ~60cm/s）
 
 interface ScriptPresetPanelProps {
   disabled?: boolean;
   onControl: (speedX: number, speedY: number, rotate: CarDirection | null) => void;
+  /** 停止动作推进虚拟时钟（不等待真实的wall-clock timer） */
+  onAdvanceTime?: (ms: number) => void;
 }
 
-export function ScriptPresetPanel({ disabled, onControl }: ScriptPresetPanelProps) {
-  const [moveSec, setMoveSec] = useState('1');
+export function ScriptPresetPanel({ disabled, onControl, onAdvanceTime }: ScriptPresetPanelProps) {
+  const [moveSec, setMoveSec] = useState('1.1');
   const [angleDeg, setAngleDeg] = useState('90');
   const [stopSec, setStopSec] = useState('2');
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
@@ -35,27 +37,28 @@ export function ScriptPresetPanel({ disabled, onControl }: ScriptPresetPanelProp
     return Math.round(sec * 1000);
   }, [moveSec]);
 
+  const doBrake = useCallback((brakeSpeed: number) => {
+    // 1) 记录刹车到脚本（走 handlePreset → 虚拟时钟）
+    onControl(0, brakeSpeed, null);
+    // 2) 立即覆盖模拟器为停止（不产生可见移动）
+    onControl(0, 0, CarDirection.Brake);
+    // 3) 0.8s 后完全停止
+    schedule(() => onControl(0, 0, null), 800);
+  }, [onControl, schedule]);
+
   const presetForward = useCallback(() => {
     if (disabled) return;
     clearTimers();
     onControl(0, PRESET_SPEED, null);
-    schedule(() => {
-      // 0.5s brake as emergency stop (no visible backward movement on map)
-      onControl(0, 0, CarDirection.Brake);
-      schedule(() => onControl(0, 0, null), 500);
-    }, moveMs());
-  }, [disabled, onControl, clearTimers, schedule, moveMs]);
+    schedule(() => doBrake(-(PRESET_SPEED * 4)), moveMs());
+  }, [disabled, onControl, clearTimers, schedule, moveMs, doBrake]);
 
   const presetBackward = useCallback(() => {
     if (disabled) return;
     clearTimers();
     onControl(0, -PRESET_SPEED, null);
-    schedule(() => {
-      // 0.5s brake as emergency stop
-      onControl(0, 0, CarDirection.Brake);
-      schedule(() => onControl(0, 0, null), 500);
-    }, moveMs());
-  }, [disabled, onControl, clearTimers, schedule, moveMs]);
+    schedule(() => doBrake(PRESET_SPEED * 4), moveMs());
+  }, [disabled, onControl, clearTimers, schedule, moveMs, doBrake]);
 
   const presetRotate = useCallback(
     (dir: 'left' | 'right') => {
@@ -70,16 +73,14 @@ export function ScriptPresetPanel({ disabled, onControl }: ScriptPresetPanelProp
     [disabled, angleDeg, onControl, clearTimers, schedule],
   );
 
-  /** Wait: stop the car and sleep for stopSec seconds.
-   *  The timer gap in the recorded script creates a buffer between actions. */
+  /** Wait: stop the car and advance virtual time by stopSec seconds. */
   const presetStop = useCallback(() => {
     if (disabled) return;
     clearTimers();
     const sec = Math.max(0.5, Math.min(60, Number(stopSec) || 2));
     onControl(0, 0, CarDirection.Stop);
-    // The timer itself creates the gap — no need for active braking
-    schedule(() => onControl(0, 0, CarDirection.Stop), Math.round(sec * 1000));
-  }, [disabled, stopSec, onControl, clearTimers, schedule]);
+    onAdvanceTime?.(Math.round(sec * 1000));
+  }, [disabled, stopSec, onControl, clearTimers, onAdvanceTime]);
 
   return (
     <section className="script-preset-panel">

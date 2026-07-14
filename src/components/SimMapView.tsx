@@ -170,6 +170,48 @@ export function SimMapView({
       }
     }
 
+    if (parkingLot) {
+      // Exits
+      if (parkingLot.exits) {
+        for (const e of parkingLot.exits) {
+          const x = useOx + (e.x - e.width / 2) * useScale;
+          const y = useOy + (e.y - e.height / 2) * useScale;
+          ctx.fillStyle = 'rgba(165,214,167,0.6)';
+          ctx.fillRect(x, y, e.width * useScale, e.height * useScale);
+          ctx.strokeStyle = '#2e7d32';
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(x, y, e.width * useScale, e.height * useScale);
+          ctx.fillStyle = '#2e7d32';
+          ctx.font = `bold ${Math.max(7, useScale * 0.3)}px sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(e.name || '出口', x + e.width * useScale / 2, y + e.height * useScale / 2);
+        }
+      }
+      // Start point
+      if (parkingLot.startPoint) {
+        const sp = parkingLot.startPoint;
+        const sz = Math.max(0.5, sp.width ?? 1);
+        const half = sz / 2;
+        const bx = useOx + (sp.x - half) * useScale;
+        const by = useOy + (sp.y - half) * useScale;
+        ctx.fillStyle = 'rgba(25,118,210,0.08)';
+        ctx.fillRect(bx, by, sz * useScale, sz * useScale);
+        ctx.strokeStyle = 'rgba(25,118,210,0.25)';
+        ctx.lineWidth = 0.5; ctx.setLineDash([3, 3]);
+        ctx.strokeRect(bx, by, sz * useScale, sz * useScale); ctx.setLineDash([]);
+        const cx = useOx + sp.x * useScale;
+        const cy = useOy + sp.y * useScale;
+        const r = Math.max(4, Math.min(useScale * sz * 0.18, 12));
+        ctx.fillStyle = '#1976d2';
+        ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy);
+        ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.max(6, useScale * 0.14)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('S', cx, cy);
+      }
+    }
     // ── Custom start position marker (hidden during preview) ──
     if (startPos && parkingLot && !previewing) {
       const p = lotToScreen(startPos.x, startPos.y);

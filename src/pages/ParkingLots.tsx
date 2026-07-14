@@ -1,15 +1,19 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ParkingLotLayout, ParkingSpot } from '../types/ParkingLot';
 import { useParkingLotStore } from '../hooks/useParkingLotStore';
+import { scriptRecorder } from '../services/ScriptRecorder';
 import './ParkingLots.css';
 
 export function ParkingLots() {
   const navigate = useNavigate();
-  const { layouts, updateSpot } = useParkingLotStore();
+  const { layouts, updateSpot, getActiveId, setActiveId } = useParkingLotStore();
+  const activeId = getActiveId();
   const [selLayout, setSelLayout] = useState<ParkingLotLayout | null>(null);
   const [editSpot, setEditSpot] = useState<ParkingSpot | null>(null);
   const [form, setForm] = useState({ plate: '', model: '', billing: 0 });
+
+  const allScripts = useMemo(() => scriptRecorder.loadScripts(), []);
 
   const selectedLayout = selLayout ?? layouts[0] ?? null;
 
@@ -51,8 +55,20 @@ export function ParkingLots() {
     setEditSpot(null);
   };
 
+  /** Bind a script to a spot */
+  const bindScript = (spotId: string, scriptId: string) => {
+    if (!selectedLayout) return;
+    updateSpot(selectedLayout.id, spotId, { scriptId: scriptId || undefined });
+  };
+
   const totalSpots = selectedLayout?.spots.length ?? 0;
   const occupiedSpots = selectedLayout?.spots.filter(s => s.occupied).length ?? 0;
+
+  const spotScriptLabel = (scriptId?: string) => {
+    if (!scriptId) return '未绑定';
+    const s = allScripts.find(sc => sc.id === scriptId);
+    return s ? s.name : '已删除的脚本';
+  };
 
   return (
     <div className="pl-page">
@@ -100,6 +116,13 @@ export function ParkingLots() {
               <button className="btn btn-sm btn-outline" onClick={() => navigate('/parking-editor')} style={{ width: '100%', marginTop: 8 }}>
                 ✏ 编辑此布局
               </button>
+              <button
+                className={`btn btn-sm ${activeId === selectedLayout.id ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => setActiveId(activeId === selectedLayout.id ? null : selectedLayout.id)}
+                style={{ width: '100%', marginTop: 4 }}
+              >
+                {activeId === selectedLayout.id ? '✅ 当前地图' : '📌 设为当前地图'}
+              </button>
             </div>
           )}
         </aside>
@@ -134,6 +157,9 @@ export function ParkingLots() {
                 >
                   <span className="pl-spot-num">{spot.number}</span>
                   <span className="pl-spot-status">{spot.occupied ? '🟥 有车' : '🟩 空闲'}</span>
+                  {spot.scriptId && (
+                    <span className="pl-spot-script">📜 {spotScriptLabel(spot.scriptId)}</span>
+                  )}
                   {spot.occupied && spot.carInfo && (
                     <div className="pl-spot-car">
                       <span>🚗 {spot.carInfo.plate || '—'}</span>
@@ -188,7 +214,28 @@ export function ParkingLots() {
                 </button>
               </>
             )}
-            <button className="btn pl-modal-close" onClick={() => setEditSpot(null)}>关闭</button>
+
+            {/* ── Script binding ── */}
+            <div className="pl-modal-section">
+              <h4>路线脚本</h4>
+              <p className="pl-modal-desc">绑定从起点到此车位的导航脚本</p>
+              <select
+                className="pl-script-select"
+                value={editSpot.scriptId ?? ''}
+                onChange={e => bindScript(editSpot.id, e.target.value)}
+              >
+                <option value="">未绑定</option>
+                {allScripts.map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({(s.duration / 1000).toFixed(1)}s)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button className="btn btn-primary" onClick={() => setEditSpot(null)} style={{ width: '100%', marginTop: 8 }}>
+              完成
+            </button>
           </div>
         </div>
       )}

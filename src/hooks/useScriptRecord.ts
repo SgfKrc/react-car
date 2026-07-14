@@ -198,6 +198,17 @@ export function useScriptRecord(onSimControl: (control: SimControl) => void, onS
     scriptRecorder.exportScript(script);
   }, []);
 
+  const advanceTime = useCallback((ms: number) => {
+    if (!scriptRecorder.isRecording()) return;
+    virtualTimeRef.current += ms;
+    // 在推进后的时间点记录一个 Stop 帧（产生时间间隔）
+    scriptRecorder.record(
+      CarEncode.ButtonCarEncode(CarDirection.Stop),
+      0, 0, null,
+      Math.round(virtualTimeRef.current),
+    );
+  }, []);
+
   return {
     ...state,
     scriptName,
@@ -212,6 +223,7 @@ export function useScriptRecord(onSimControl: (control: SimControl) => void, onS
     deleteScript,
     exportScript,
     formatDuration,
+    advanceTime,
   };
 }
 

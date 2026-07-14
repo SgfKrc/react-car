@@ -11,7 +11,6 @@ import { useParkingLotStore } from '../hooks/useParkingLotStore';
 import { ParkingLotLayout } from '../types/ParkingLot';
 import { SimControl } from '../hooks/useCarSimulation';
 import { CarDirection } from '../protocol/CarEnum';
-import { CarEncode } from '../protocol/CarEncode';
 import { scriptRecorder } from '../services/ScriptRecorder';
 import { CarScript } from '../services/ScriptRecorder';
 import { buildGrid, findPath, simplifyPath } from '../utils/pathPlanner';
@@ -108,12 +107,22 @@ export function ScriptRecord() {
   // Invalidate grid cache when lot changes
   const handleLotChange = useCallback((lot: ParkingLotLayout | null) => {
     setSelLot(lot);
-    setStartPos(null);
     setWaypoints([]);
     setRoutePath(null);
     setPlannerMode('idle');
     gridRef.current = null;
-  }, []);
+    // Auto-place car at start point
+    if (lot?.startPoint) {
+      const sp = lot.startPoint;
+      setStartPos({ x: sp.x, y: sp.y });
+      const simX = sp.x - lot.width / 2;
+      const simY = lot.height / 2 - sp.y;
+      sim.resetTo(simX, simY, Math.PI / 2);
+    } else {
+      setStartPos(null);
+      sim.reset();
+    }
+  }, [sim]);
 
   // ── Map click (only in planning modes) ──
   const handleMapClick = useCallback((lotX: number, lotY: number) => {
@@ -270,17 +279,29 @@ export function ScriptRecord() {
       onSimControl({ speedX, speedY, rotate });
       if (!scriptRecorder.isRecording()) return;
 
-      if (speedX === 0 && speedY === 0) {
-        // Zero speed = stop — record immediate stop command
-        const msg = CarEncode.ButtonCarEncode(CarDirection.Stop);
-        scriptRecorder.record(msg, 0, 0, null, scriptRecorder.getElapsedMs());
-      } else if (rotate != null) {
+      // Rotation takes priority — LeftRotate/RightRotate also have speedX=speedY=0
+      const isRotation =
+        rotate === CarDirection.LeftRotate || rotate === CarDirection.RightRotate;
+      if (isRotation) {
         script.handleButton(rotate);
+      } else if (speedX === 0 && speedY === 0) {
+        // Zero speed = stop — 通过 handleButton 走虚拟时钟
+        script.handleButton(CarDirection.Stop);
       } else {
+        // Movement
         script.handleSpeed(speedX, speedY);
       }
     },
     [onSimControl, script],
+  );
+
+  // 停止动作推进虚拟时钟（不等待物理时钟）
+  const handleAdvanceTime = useCallback(
+    (ms: number) => {
+      if (!scriptRecorder.isRecording()) return;
+      script.advanceTime(ms);
+    },
+    [script],
   );
 
   return (
@@ -393,6 +414,7 @@ export function ScriptRecord() {
             <ScriptPresetPanel
               disabled={ctrlLocked}
               onControl={handlePreset}
+              onAdvanceTime={handleAdvanceTime}
             />
           )}
 

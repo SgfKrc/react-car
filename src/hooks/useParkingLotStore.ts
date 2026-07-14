@@ -73,5 +73,18 @@ export function useParkingLotStore() {
     setLayouts(loadAll());
   }, []);
 
-  return { layouts, saveLayout, deleteLayout, getLayout, updateSpot, reload };
+  /** 当前启用的地图ID（管理员设置，用户端显示） */
+  const ACTIVE_ID_KEY = 'parking-lot-active';
+  const getActiveId = useCallback(() => localStorage.getItem(ACTIVE_ID_KEY), []);
+  const setActiveId = useCallback((id: string | null) => {
+    if (id) localStorage.setItem(ACTIVE_ID_KEY, id);
+    else localStorage.removeItem(ACTIVE_ID_KEY);
+  }, []);
+  const getActiveLayout = useCallback(() => {
+    const id = getActiveId();
+    if (!id) return null;
+    return layouts.find(l => l.id === id) ?? null;
+  }, [layouts, getActiveId]);
+
+  return { layouts, saveLayout, deleteLayout, getLayout, updateSpot, reload, getActiveId, setActiveId, getActiveLayout };
 }

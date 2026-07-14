@@ -208,3 +208,40 @@
   width: 100%;
   margin-top: 8px;
 }
+
+/* ── Script binding ── */
+.pl-modal-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #eee;
+}
+.pl-modal-section h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #333;
+}
+.pl-modal-desc {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: #999;
+}
+.pl-script-select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* ── Script label on spot card ── */
+.pl-spot-script {
+  font-size: 11px;
+  color: #673ab7;
+  background: #f3f0ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-top: 2px;
+}

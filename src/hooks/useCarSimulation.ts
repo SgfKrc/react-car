@@ -13,8 +13,8 @@ export interface SimControl {
   rotate: CarDirection | null;
 }
 
-const MAX_V = 0.3;
-const MAX_OMEGA = 1.8;
+const MAX_V = 0.6; // PRESET_SPEED=100 → 0.6 m/s (60cm/s) 匹配真实小车
+const MAX_OMEGA = 1.4; // rad/s — 实测真实小车转速 ≈80°/s
 const TRAIL_MIN_DIST = 0.04;
 const INITIAL_THETA = Math.PI / 2;
 

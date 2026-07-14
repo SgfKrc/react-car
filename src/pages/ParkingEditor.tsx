@@ -3,16 +3,31 @@ import { useNavigate } from 'react-router-dom';
 import {
   ParkingSpot,
   Wall,
+  ExitMarker,
+  StartPoint,
   ParkingLotLayout,
   SPOT_DEFAULT_WIDTH,
   SPOT_DEFAULT_HEIGHT,
   WALL_DEFAULT_WIDTH,
   WALL_DEFAULT_HEIGHT,
+  EXIT_DEFAULT_WIDTH,
+  EXIT_DEFAULT_HEIGHT,
+  START_DEFAULT_SIZE,
 } from '../types/ParkingLot';
 import { useParkingLotStore, genId } from '../hooks/useParkingLotStore';
 import './ParkingEditor.css';
 
 const PADDING = 44;
+
+/** Find any item (spot/wall/exit/start) by ID */
+function findItem(id: string, spots: ParkingSpot[], walls: Wall[], exits: ExitMarker[], startPt: StartPoint | null):
+  { x: number; y: number; width: number; height: number } | null {
+  const s = spots.find(s => s.id === id); if (s) return s;
+  const w = walls.find(w => w.id === id); if (w) return w;
+  const e = exits.find(e => e.id === id); if (e) return e;
+  if (startPt?.id === id) return { x: startPt.x, y: startPt.y, width: startPt.width ?? 1, height: startPt.height ?? 1 };
+  return null;
+}
 
 interface DragState {
   itemId: string;
@@ -28,7 +43,7 @@ interface DistLine {
   isBoundary: boolean;
 }
 
-type Tool = 'select' | 'spot' | 'wall';
+type Tool = 'select' | 'spot' | 'wall' | 'exit' | 'start';
 
 function rectsOverlap(
   ax: number, ay: number, aw: number, ah: number,
@@ -50,6 +65,8 @@ export function ParkingEditor() {
 
   const [spots, setSpots] = useState<ParkingSpot[]>([]);
   const [walls, setWalls] = useState<Wall[]>([]);
+  const [exits, setExits] = useState<ExitMarker[]>([]);
+  const [startPt, setStartPt] = useState<StartPoint | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -57,6 +74,9 @@ export function ParkingEditor() {
   const [spotSH, setSpotSH] = useState(String(SPOT_DEFAULT_HEIGHT));
   const [wallSW, setWallSW] = useState(String(WALL_DEFAULT_WIDTH));
   const [wallSH, setWallSH] = useState(String(WALL_DEFAULT_HEIGHT));
+  const [exitSW, setExitSW] = useState(String(EXIT_DEFAULT_WIDTH));
+  const [exitSH, setExitSH] = useState(String(EXIT_DEFAULT_HEIGHT));
+  const [startSize, setStartSize] = useState(String(START_DEFAULT_SIZE));
 
   const [gridSize, setGridSize] = useState('1');  // grid line spacing (m)
   const gridSizeNum = Math.max(0.1, Math.min(10, Number(gridSize) || 1));
@@ -297,6 +317,56 @@ export function ParkingEditor() {
       ctx.fillText(s.number, sx + sw / 2, sy + sh / 2);
     }
 
+    // ── Exits (green, no collision)
+    for (const e of exits) {
+      const { sx, sy } = m2s(e.x - e.width / 2, e.y - e.height / 2);
+      const sw = e.width * scale, sh = e.height * scale;
+      const sel = selectedId === e.id;
+      ctx.fillStyle = sel ? '#81c784' : '#a5d6a7';
+      ctx.fillRect(sx, sy, sw, sh);
+      ctx.strokeStyle = sel ? '#ff8c42' : '#2e7d32';
+      ctx.lineWidth = sel ? 2 : 1.5;
+      ctx.strokeRect(sx, sy, sw, sh);
+      ctx.fillStyle = '#2e7d32';
+      ctx.font = `bold ${Math.max(10, Math.min(scale * 0.4, 14))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(e.name || '出口', sx + sw / 2, sy + sh / 2);
+    }
+
+    // ── Start point (blue diamond with size)
+    if (startPt) {
+      const sz = Math.max(0.5, startPt.width ?? START_DEFAULT_SIZE);
+      const half = sz / 2;
+      const { sx: bx, sy: by } = m2s(startPt.x - half, startPt.y - half);
+      const bw = sz * scale, bh = sz * scale;
+      const sel = selectedId === startPt.id;
+      // Translucent area
+      ctx.fillStyle = sel ? 'rgba(66,165,245,0.12)' : 'rgba(25,118,210,0.08)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = sel ? '#ff8c42' : 'rgba(25,118,210,0.25)';
+      ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
+      // Diamond marker at center
+      const { sx, sy } = m2s(startPt.x, startPt.y);
+      const r = Math.max(6, Math.min(scale * sz * 0.25, 18));
+      ctx.fillStyle = sel ? '#42a5f5' : '#1976d2';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r);
+      ctx.lineTo(sx + r, sy);
+      ctx.lineTo(sx, sy + r);
+      ctx.lineTo(sx - r, sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#ff8c42' : '#fff';
+      ctx.lineWidth = sel ? 2 : 1;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${Math.max(8, scale * 0.2)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('S', sx, sy);
+    }
+
     // Preview (spot/wall tool cursor follows)
     if (previewPos && (tool === 'spot' || tool === 'wall')) {
       const pw = tool === 'spot' ? (Number(spotSW) || SPOT_DEFAULT_WIDTH) : (Number(wallSW) || WALL_DEFAULT_WIDTH);
@@ -318,18 +388,29 @@ export function ParkingEditor() {
         ctx.setLineDash([4, 4]); ctx.strokeRect(sx, sy, sw, sh); ctx.setLineDash([]);
       }
       ctx.globalAlpha = 1;
-      if (previewOverlap) {
-        ctx.fillStyle = '#c62828';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText('⚠ 重叠！', sx + sw / 2, sy + sh + 4);
-      }
+    } else if (previewPos && tool === 'exit') {
+      const { sx, sy } = m2s(previewPos.mx - EXIT_DEFAULT_WIDTH / 2, previewPos.my - EXIT_DEFAULT_HEIGHT / 2);
+      const sw = EXIT_DEFAULT_WIDTH * scale, sh = EXIT_DEFAULT_HEIGHT * scale;
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = '#a5d6a7';
+      ctx.fillRect(sx, sy, sw, sh);
+      ctx.strokeStyle = '#2e7d32';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]); ctx.strokeRect(sx, sy, sw, sh); ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    } else if (previewPos && tool === 'start') {
+      const { sx, sy } = m2s(previewPos.mx, previewPos.my);
+      const r = Math.max(8, scale * 0.3);
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = '#1976d2';
+      ctx.beginPath(); ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r, sy); ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r, sy); ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     // Held-item overlap warning
     if (heldOverlap && heldItemId) {
-      const held = spots.find(s => s.id === heldItemId) ?? walls.find(w => w.id === heldItemId);
+      const held = spots.find(s => s.id === heldItemId) ?? walls.find(w => w.id === heldItemId) ?? exits.find(e => e.id === heldItemId) ?? null;
       if (held) {
         const { sx, sy } = m2s(held.x - held.width / 2, held.y - held.height / 2);
         const sw = held.width * scale, sh = held.height * scale;
@@ -363,25 +444,33 @@ export function ParkingEditor() {
         ctx.fillText(`${d.dist.toFixed(2)}m`, mx, my + 1);
       }
     }
-  }, [spots, walls, selectedId, scale, canvasPx, lotW, lotH, distLines, m2s, previewPos, previewOverlap, tool, spotSW, spotSH, wallSW, wallSH, heldOverlap, heldItemId]);
+  }, [spots, walls, exits, startPt, selectedId, scale, canvasPx, lotW, lotH, distLines, m2s, previewPos, previewOverlap, tool, spotSW, spotSH, wallSW, wallSH, heldOverlap, heldItemId]);
 
   /* ── Hit test ── */
   const hitTest = useCallback(
     (sx: number, sy: number) => {
       const pt = s2m(sx, sy);
-      for (let i = spots.length - 1; i >= 0; i--) {
-        const s = spots[i];
-        if (pt.mx >= s.x - s.width / 2 && pt.mx <= s.x + s.width / 2 && pt.my >= s.y - s.height / 2 && pt.my <= s.y + s.height / 2)
-          return { type: 'spot' as const, id: s.id };
+      // Check start point first (small diamond)
+      if (startPt && Math.abs(pt.mx - startPt.x) <= 0.4 && Math.abs(pt.my - startPt.y) <= 0.4)
+        return { type: 'start' as const, id: startPt.id };
+      for (let i = exits.length - 1; i >= 0; i--) {
+        const e = exits[i];
+        if (pt.mx >= e.x - e.width / 2 && pt.mx <= e.x + e.width / 2 && pt.my >= e.y - e.height / 2 && pt.my <= e.y + e.height / 2)
+          return { type: 'exit' as const, id: e.id };
       }
       for (let i = walls.length - 1; i >= 0; i--) {
         const w = walls[i];
         if (pt.mx >= w.x - w.width / 2 && pt.mx <= w.x + w.width / 2 && pt.my >= w.y - w.height / 2 && pt.my <= w.y + w.height / 2)
           return { type: 'wall' as const, id: w.id };
       }
+      for (let i = spots.length - 1; i >= 0; i--) {
+        const s = spots[i];
+        if (pt.mx >= s.x - s.width / 2 && pt.mx <= s.x + s.width / 2 && pt.my >= s.y - s.height / 2 && pt.my <= s.y + s.height / 2)
+          return { type: 'spot' as const, id: s.id };
+      }
       return null;
     },
-    [spots, walls, s2m],
+    [spots, walls, exits, startPt, s2m],
   );
 
   /* ── Mouse down ── */
@@ -395,7 +484,11 @@ export function ParkingEditor() {
       if (tool === 'select') {
         const hit = hitTest(sx, sy);
         if (hit) {
-          const item = hit.type === 'spot' ? spots.find(s => s.id === hit.id) : walls.find(w => w.id === hit.id);
+          const item = hit.type === 'spot' ? spots.find(s => s.id === hit.id)
+            : hit.type === 'wall' ? walls.find(w => w.id === hit.id)
+            : hit.type === 'exit' ? exits.find(e => e.id === hit.id)
+            : hit.type === 'start' ? startPt
+            : null;
           if (!item) return;
 
           if (!heldItemId) {
@@ -411,25 +504,30 @@ export function ParkingEditor() {
               startMouseMy: pt.my,
             };
           } else if (heldItemId === hit.id) {
-            // Second click → place with snap + overlap check
-            const snapped = snapPosition(item.x, item.y, item.width, item.height, item.id);
-            const overlap = checkOverlap(snapped.mx, snapped.my, item.width, item.height, item.id);
-            if (!overlap) {
-              setSpots(p => p.map(s => s.id === heldItemId ? { ...s, x: snapped.mx, y: snapped.my } : s));
-              setWalls(p => p.map(w => w.id === heldItemId ? { ...w, x: snapped.mx, y: snapped.my } : w));
-              setHeldItemId(null);
-              setHeldOverlap(false);
-              dragRef.current = null;
-              setDistLines([]);
-            } else {
-              // Overlap → revert to original
-              setSpots(p => p.map(s => s.id === heldItemId ? { ...s, x: heldOrigRef.current.x, y: heldOrigRef.current.y } : s));
-              setWalls(p => p.map(w => w.id === heldItemId ? { ...w, x: heldOrigRef.current.x, y: heldOrigRef.current.y } : w));
-              setHeldItemId(null);
-              setHeldOverlap(false);
-              dragRef.current = null;
-              setDistLines([]);
+            // Second click → place
+            if ('width' in item) {
+              const snapped = snapPosition(item.x, item.y, (item as any).width, (item as any).height, item.id);
+              const overlap = checkOverlap(snapped.mx, snapped.my, (item as any).width, (item as any).height, item.id);
+              if (overlap) {
+                // Revert
+                setSpots(p => p.map(s => s.id === heldItemId ? { ...s, x: heldOrigRef.current.x, y: heldOrigRef.current.y } : s));
+                setWalls(p => p.map(w => w.id === heldItemId ? { ...w, x: heldOrigRef.current.x, y: heldOrigRef.current.y } : w));
+                setExits(p => p.map(e => e.id === heldItemId ? { ...e, x: heldOrigRef.current.x, y: heldOrigRef.current.y } : e));
+                if (startPt?.id === heldItemId) setStartPt({ ...startPt, x: heldOrigRef.current.x, y: heldOrigRef.current.y });
+                setHeldItemId(null); setHeldOverlap(false); dragRef.current = null; setDistLines([]);
+                return;
+              }
             }
+            // No collision — update position and place
+            // (If there WAS overlap we already returned above)
+            setSpots(p => p.map(s => s.id === heldItemId ? { ...s, x: item.x, y: item.y } : s));
+            setWalls(p => p.map(w => w.id === heldItemId ? { ...w, x: item.x, y: item.y } : w));
+            setExits(p => p.map(e => e.id === heldItemId ? { ...e, x: item.x, y: item.y } : e));
+            if (startPt?.id === heldItemId) setStartPt({ ...startPt, x: item.x, y: item.y });
+            setHeldItemId(null);
+            setHeldOverlap(false);
+            dragRef.current = null;
+            setDistLines([]);
           } else {
             // Click on different item → revert old, pick up new
             const held = spots.find(s => s.id === heldItemId) ?? walls.find(w => w.id === heldItemId);
@@ -475,7 +573,6 @@ export function ParkingEditor() {
         if (!previewPos) return;
         const pw = tool === 'spot' ? (Number(spotSW) || SPOT_DEFAULT_WIDTH) : (Number(wallSW) || WALL_DEFAULT_WIDTH);
         const ph = tool === 'spot' ? (Number(spotSH) || SPOT_DEFAULT_HEIGHT) : (Number(wallSH) || WALL_DEFAULT_HEIGHT);
-        // Snap on placement
         const snapped = snapPosition(previewPos.mx, previewPos.my, pw, ph);
         if (!checkOverlap(snapped.mx, snapped.my, pw, ph)) {
           if (tool === 'spot') {
@@ -485,9 +582,23 @@ export function ParkingEditor() {
             setWalls(p => [...p, { id: genId(), x: snapped.mx, y: snapped.my, width: pw, height: ph }]);
           }
         }
+      } else if (tool === 'exit') {
+        if (!previewPos) return;
+        const nextN = exits.length + 1;
+        const ew = Number(exitSW) || EXIT_DEFAULT_WIDTH;
+        const eh = Number(exitSH) || EXIT_DEFAULT_HEIGHT;
+        setExits(p => [...p, { id: genId(), x: previewPos.mx, y: previewPos.my, width: ew, height: eh, name: `出口${nextN}` }]);
+        setSelectedId(null);
+      } else if (tool === 'start') {
+        if (!previewPos) return;
+        const sz = Number(startSize) || START_DEFAULT_SIZE;
+        if (!startPt) {
+          setStartPt({ id: genId(), x: previewPos.mx, y: previewPos.my, width: sz, height: sz });
+        }
+        setSelectedId(startPt?.id ?? null);
       }
     },
-    [tool, hitTest, s2m, spots, walls, spotSW, spotSH, wallSW, wallSH, previewPos, snapPosition, checkOverlap, heldItemId],
+    [tool, hitTest, s2m, spots, walls, spotSW, spotSH, wallSW, wallSH, exitSW, exitSH, startSize, previewPos, snapPosition, checkOverlap, heldItemId, exits, startPt],
   );
 
   /* ── Mouse move (NO SNAP during drag — only smooth follow + overlap prevention) ── */
@@ -507,7 +618,7 @@ export function ParkingEditor() {
         let newX = drag.startItemX + deltaX;
         let newY = drag.startItemY + deltaY;
 
-        const item = spots.find(s => s.id === heldItemId) ?? walls.find(w => w.id === heldItemId);
+        const item = findItem(heldItemId, spots, walls, exits, startPt);
         if (item) {
           const hw = item.width / 2, hh = item.height / 2;
           newX = Math.max(hw, Math.min(lotW - hw, newX));
@@ -530,6 +641,8 @@ export function ParkingEditor() {
         if (!overlap) {
           setSpots(p => p.map(s => s.id === heldItemId ? { ...s, x: finalX, y: finalY } : s));
           setWalls(p => p.map(w => w.id === heldItemId ? { ...w, x: finalX, y: finalY } : w));
+          setExits(p => p.map(e => e.id === heldItemId ? { ...e, x: finalX, y: finalY } : e));
+          if (startPt?.id === heldItemId) setStartPt({ ...startPt, x: finalX, y: finalY });
         }
         setHeldOverlap(overlap);
 
@@ -578,7 +691,7 @@ export function ParkingEditor() {
         return;
       }
 
-      // ── Preview mode (spot/wall tool: smooth follow, no snap) ──
+      // ── Preview mode (spot/wall/exit/start tool) ──
       if (tool === 'spot' || tool === 'wall') {
         const pw = tool === 'spot' ? (Number(spotSW) || SPOT_DEFAULT_WIDTH) : (Number(wallSW) || WALL_DEFAULT_WIDTH);
         const ph = tool === 'spot' ? (Number(spotSH) || SPOT_DEFAULT_HEIGHT) : (Number(wallSH) || WALL_DEFAULT_HEIGHT);
@@ -587,6 +700,22 @@ export function ParkingEditor() {
         setPreviewPos({ mx: clampedMx, my: clampedMy });
         setPreviewOverlap(checkOverlap(clampedMx, clampedMy, pw, ph));
         setDistLines(computeDistLines(clampedMx, clampedMy, pw, ph));
+      } else if (tool === 'exit') {
+        const ew = Number(exitSW) || EXIT_DEFAULT_WIDTH;
+        const eh = Number(exitSH) || EXIT_DEFAULT_HEIGHT;
+        const clampedMx = Math.max(ew / 2, Math.min(lotW - ew / 2, pt.mx));
+        const clampedMy = Math.max(eh / 2, Math.min(lotH - eh / 2, pt.my));
+        setPreviewPos({ mx: clampedMx, my: clampedMy });
+        setPreviewOverlap(false);
+        setDistLines(computeDistLines(clampedMx, clampedMy, ew, eh));
+      } else if (tool === 'start') {
+        const sz = Number(startSize) || START_DEFAULT_SIZE;
+        const half = sz / 2;
+        const clampedMx = Math.max(half, Math.min(lotW - half, pt.mx));
+        const clampedMy = Math.max(half, Math.min(lotH - half, pt.my));
+        setPreviewPos({ mx: clampedMx, my: clampedMy });
+        setPreviewOverlap(false);
+        setDistLines([]);
       } else if (!heldItemId) {
         // Select mode, nothing held — show dist lines for selected item
         if (selectedId) {
@@ -598,7 +727,7 @@ export function ParkingEditor() {
         }
       }
     },
-    [s2m, spots, walls, tool, spotSW, spotSH, wallSW, wallSH, lotW, lotH, checkOverlap, computeDistLines, heldItemId, selectedId],
+    [s2m, spots, walls, tool, spotSW, spotSH, wallSW, wallSH, exitSW, exitSH, startSize, lotW, lotH, checkOverlap, computeDistLines, heldItemId, selectedId],
   );
 
   /* ── Mouse up / leave ── */
@@ -617,28 +746,37 @@ export function ParkingEditor() {
     if (!selectedId || heldItemId) return;
     setSpots(p => p.filter(s => s.id !== selectedId));
     setWalls(p => p.filter(w => w.id !== selectedId));
+    setExits(p => p.filter(e => e.id !== selectedId));
+    if (startPt?.id === selectedId) setStartPt(null);
     setSelectedId(null);
-  }, [selectedId, heldItemId]);
+  }, [selectedId, heldItemId, startPt]);
 
   /* ── Edit spot number ── */
   const handleSpotNumberChange = useCallback((id: string, num: string) => {
     setSpots(p => p.map(s => s.id === id ? { ...s, number: num } : s));
   }, []);
 
+  /* ── Edit exit name ── */
+  const handleExitNameChange = useCallback((id: string, name: string) => {
+    setExits(p => p.map(e => e.id === id ? { ...e, name } : e));
+  }, []);
+
   /* ── Save ── */
   const handleSave = useCallback(() => {
     if (!layoutName.trim()) { setSaveMsg('请输入布局名称'); return; }
     const existing = layouts.find(l => l.name === layoutName.trim());
-    const saved = saveLayout({ ...(existing ? { id: existing.id } : {}), name: layoutName.trim(), width: lotW, height: lotH, spots, walls } as any);
+    const saved = saveLayout({ ...(existing ? { id: existing.id } : {}), name: layoutName.trim(), width: lotW, height: lotH, spots, walls, exits: exits.length > 0 ? exits : undefined, startPoint: startPt ?? undefined } as any);
     setSaveMsg(`✅ 已保存: ${saved.name}`);
     setTimeout(() => setSaveMsg(''), 2500);
-  }, [layoutName, lotW, lotH, spots, walls, saveLayout, layouts]);
+  }, [layoutName, lotW, lotH, spots, walls, exits, startPt, saveLayout, layouts]);
 
   /* ── Load ── */
   const handleLoad = useCallback((layout: ParkingLotLayout) => {
     setLotW(layout.width); setLotH(layout.height);
     setLotWInput(String(layout.width)); setLotHInput(String(layout.height));
     setSpots(layout.spots); setWalls(layout.walls);
+    setExits(layout.exits ?? []);
+    setStartPt(layout.startPoint ?? null);
     setLayoutName(layout.name);
     setSelectedId(null); setHeldItemId(null); setHeldOverlap(false);
     setPreviewPos(null); dragRef.current = null; setDistLines([]);
@@ -668,7 +806,7 @@ export function ParkingEditor() {
   }, [selectedId, handleDelete, heldItemId]);
 
   const selItem = selectedId
-    ? spots.find(s => s.id === selectedId) ?? walls.find(w => w.id === selectedId) ?? null
+    ? spots.find(s => s.id === selectedId) ?? walls.find(w => w.id === selectedId) ?? exits.find(e => e.id === selectedId) ?? startPt?.id === selectedId ? startPt : null
     : null;
 
   return (
@@ -706,6 +844,8 @@ export function ParkingEditor() {
               <button className={`ped-tool ${tool === 'select' ? 'active' : ''}`} onClick={() => { setTool('select'); setPreviewPos(null); }}>🖱 选择 / 拖动</button>
               <button className={`ped-tool ${tool === 'spot' ? 'active' : ''}`} onClick={() => { setTool('spot'); setSelectedId(null); }}>🅿 停车位</button>
               <button className={`ped-tool ${tool === 'wall' ? 'active' : ''}`} onClick={() => { setTool('wall'); setSelectedId(null); }}>🧱 墙面 / 柱子</button>
+              <button className={`ped-tool ${tool === 'exit' ? 'active' : ''}`} onClick={() => { setTool('exit'); setSelectedId(null); }}>🚪 出口</button>
+              <button className={`ped-tool ${tool === 'start' ? 'active' : ''}`} onClick={() => { setTool('start'); setSelectedId(null); }}>📍 起点</button>
             </div>
           </section>
 
@@ -736,17 +876,44 @@ export function ParkingEditor() {
             </section>
           )}
 
+          {tool === 'exit' && (
+            <section className="ped-section">
+              <h3>出口尺寸 (m)</h3>
+              <div className="ped-row">
+                <label>宽 <input value={exitSW} onChange={e => setExitSW(e.target.value)} className="ped-input-sm" /></label>
+                <label>高 <input value={exitSH} onChange={e => setExitSH(e.target.value)} className="ped-input-sm" /></label>
+              </div>
+              <p className="ped-note">悬停预览 · 点击放置</p>
+            </section>
+          )}
+
+          {tool === 'start' && (
+            <section className="ped-section">
+              <h3>起点尺寸 (m)</h3>
+              <div className="ped-row">
+                <label>边长 <input value={startSize} onChange={e => setStartSize(e.target.value)} className="ped-input-sm" /></label>
+              </div>
+              <p className="ped-note">点击放置起点 · 同一布局只有一个起点</p>
+            </section>
+          )}
+
           {selItem && (
             <section className="ped-section">
               <h3>选中物体</h3>
               <p className="ped-info">
                 位置: ({selItem.x.toFixed(2)}, {selItem.y.toFixed(2)})<br />
-                尺寸: {selItem.width.toFixed(2)} × {selItem.height.toFixed(2)} m
+                {'width' in selItem ? `尺寸: ${(selItem as any).width.toFixed(2)} × ${(selItem as any).height.toFixed(2)} m` : '起点标记'}
               </p>
               {'number' in selItem && (
                 <div className="ped-row">
                   <span style={{ fontSize: 12, color: '#555' }}>编号:</span>
                   <input className="ped-input-sm" value={(selItem as ParkingSpot).number} onChange={e => handleSpotNumberChange(selItem.id, e.target.value)} style={{ width: 70 }} />
+                </div>
+              )}
+              {'name' in selItem && (
+                <div className="ped-row">
+                  <span style={{ fontSize: 12, color: '#555' }}>名称:</span>
+                  <input className="ped-input" value={(selItem as ExitMarker).name} onChange={e => handleExitNameChange(selItem.id, e.target.value)} style={{ flex: 1 }} />
                 </div>
               )}
               <button className="btn btn-sm btn-danger" onClick={handleDelete} style={{ marginTop: 6 }}>删除 (Del)</button>
@@ -768,7 +935,7 @@ export function ParkingEditor() {
                 {layouts.map(l => (
                   <button key={l.id} className="ped-load-item" onClick={() => handleLoad(l)}>
                     {l.name}
-                    <span className="ped-load-meta">{l.width}×{l.height}m · {l.spots.length}车位 · {l.walls.length}墙</span>
+                    <span className="ped-load-meta">{l.width}×{l.height}m · {l.spots.length}车位 · {l.walls.length}墙 · {(l.exits?.length ?? 0)}出口{l.startPoint ? ' · 有起点' : ''}</span>
                   </button>
                 ))}
               </div>
@@ -789,7 +956,7 @@ export function ParkingEditor() {
             比例尺: 1m = {scale.toFixed(0)}px &nbsp;|&nbsp;
             模式: {tool === 'select' ? '选择拖动(点击拿起,再点放下)' : tool === 'spot' ? '放置车位(悬停预览+点击放置)' : '放置墙面(悬停预览+点击放置)'} &nbsp;|&nbsp;
             吸附阈值: {(lotW / 50).toFixed(2)}m &nbsp;|&nbsp;
-            {spots.length}车位 / {walls.length}墙 &nbsp;|&nbsp;
+            {spots.length}车位 / {walls.length}墙 / {exits.length}出口{startPt ? ' / 1起点' : ''} &nbsp;|&nbsp;
             ESC=选择 Del=删除
           </div>
         </main>

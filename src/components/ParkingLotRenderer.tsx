@@ -9,9 +9,11 @@ interface Props {
   /** Override canvas width/height (default 420×420) */
   width?: number;
   height?: number;
+  /** 隐藏起点标记（用户端使用） */
+  hideStartPoint?: boolean;
 }
 
-export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 420 }: Props) {
+export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 420, hideStartPoint }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
     const availW = width - PAD * 2;
     const availH = height - PAD * 2;
     const scale = fit
-      ? Math.min(availW / layout.width, availH / layout.height, 50)
+      ? Math.min(availW / layout.width, availH / layout.height, 500)
       : Math.min(availW / layout.width, availH / layout.height);
 
     const ox = PAD + (availW - layout.width * scale) / 2;
@@ -104,6 +106,48 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
         ctx.fillStyle = '#555';
         ctx.fillText(s.carInfo.plate, x + sw / 2, y - 2);
       }
+    }
+
+    // Exits
+    if (layout.exits) {
+      for (const e of layout.exits) {
+        const x = m2sx(e.x - e.width / 2);
+        const y = m2sy(e.y - e.height / 2);
+        ctx.fillStyle = '#a5d6a7';
+        ctx.fillRect(x, y, e.width * scale, e.height * scale);
+        ctx.strokeStyle = '#2e7d32';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, e.width * scale, e.height * scale);
+        ctx.fillStyle = '#2e7d32';
+        ctx.font = `bold ${Math.max(8, scale * 0.35)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.name || '出口', x + e.width * scale / 2, y + e.height * scale / 2);
+      }
+    }
+
+    // Start point (用户端隐藏)
+    if (layout.startPoint && !hideStartPoint) {
+      const sz = Math.max(0.5, layout.startPoint.width ?? 1);
+      const half = sz / 2;
+      const bx = m2sx(layout.startPoint.x - half);
+      const by = m2sy(layout.startPoint.y - half);
+      const bw = sz * scale, bh = sz * scale;
+      ctx.fillStyle = 'rgba(25,118,210,0.06)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = 'rgba(25,118,210,0.2)';
+      ctx.lineWidth = 0.5; ctx.setLineDash([3, 3]); ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
+      const sx = m2sx(layout.startPoint.x);
+      const sy = m2sy(layout.startPoint.y);
+      const r = Math.max(5, Math.min(scale * sz * 0.2, 14));
+      ctx.fillStyle = '#1976d2';
+      ctx.beginPath(); ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r, sy); ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r, sy); ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${Math.max(7, scale * 0.18)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('S', sx, sy);
     }
 
     // Legend
