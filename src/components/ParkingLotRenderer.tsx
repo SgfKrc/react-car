@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { ParkingLotLayout } from '../types/ParkingLot';
+import { useEffect, useRef, type MouseEvent } from 'react';
+import { ParkingLotLayout, ParkingSpot } from '../types/ParkingLot';
 import './ParkingLotRenderer.css';
 
 interface Props {
@@ -11,10 +11,70 @@ interface Props {
   height?: number;
   /** 隐藏起点标记（用户端使用） */
   hideStartPoint?: boolean;
+  /** 点击车位回调（用户端找车） */
+  onSpotClick?: (spot: ParkingSpot) => void;
+  /** 仅允许点击占用车位 */
+  clickOccupiedOnly?: boolean;
 }
 
-export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 420, hideStartPoint }: Props) {
+interface ViewTransform {
+  scale: number;
+  ox: number;
+  oy: number;
+}
+
+function computeTransform(
+  layout: ParkingLotLayout,
+  width: number,
+  height: number,
+  fit: boolean,
+): ViewTransform {
+  const PAD = 8;
+  const availW = width - PAD * 2;
+  const availH = height - PAD * 2;
+  const scale = fit
+    ? Math.min(availW / layout.width, availH / layout.height, 500)
+    : Math.min(availW / layout.width, availH / layout.height);
+  const ox = PAD + (availW - layout.width * scale) / 2;
+  const oy = PAD + (availH - layout.height * scale) / 2;
+  return { scale, ox, oy };
+}
+
+function hitTestSpot(
+  layout: ParkingLotLayout,
+  mx: number,
+  my: number,
+  occupiedOnly: boolean,
+): ParkingSpot | null {
+  // 后绘制在上层，倒序命中
+  for (let i = layout.spots.length - 1; i >= 0; i--) {
+    const s = layout.spots[i];
+    if (occupiedOnly && !s.occupied) continue;
+    const halfW = s.width / 2;
+    const halfH = s.height / 2;
+    if (
+      mx >= s.x - halfW &&
+      mx <= s.x + halfW &&
+      my >= s.y - halfH &&
+      my <= s.y + halfH
+    ) {
+      return s;
+    }
+  }
+  return null;
+}
+
+export function ParkingLotRenderer({
+  layout,
+  fit = true,
+  width = 420,
+  height = 420,
+  hideStartPoint,
+  onSpotClick,
+  clickOccupiedOnly = false,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const transformRef = useRef<ViewTransform>({ scale: 1, ox: 0, oy: 0 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -26,28 +86,18 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
     canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const PAD = 8;
-    const availW = width - PAD * 2;
-    const availH = height - PAD * 2;
-    const scale = fit
-      ? Math.min(availW / layout.width, availH / layout.height, 500)
-      : Math.min(availW / layout.width, availH / layout.height);
-
-    const ox = PAD + (availW - layout.width * scale) / 2;
-    const oy = PAD + (availH - layout.height * scale) / 2;
+    const { scale, ox, oy } = computeTransform(layout, width, height, fit);
+    transformRef.current = { scale, ox, oy };
 
     const m2sx = (mx: number) => ox + mx * scale;
     const m2sy = (my: number) => oy + my * scale;
 
-    // Background
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
 
-    // Lot bg
     ctx.fillStyle = '#e8e0d8';
     ctx.fillRect(ox, oy, layout.width * scale, layout.height * scale);
 
-    // Grid
     ctx.strokeStyle = 'rgba(0,0,0,0.06)';
     ctx.lineWidth = 1;
     ctx.fillStyle = '#aaa';
@@ -55,21 +105,31 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
     const step = Math.max(1, Math.floor(20 / scale));
     for (let m = 0; m <= layout.width; m += step) {
       const x = m2sx(m);
-      ctx.beginPath(); ctx.moveTo(x, oy); ctx.lineTo(x, oy + layout.height * scale); ctx.stroke();
-      if (step > 1 || m % 5 === 0) { ctx.textAlign = 'center'; ctx.fillText(`${m}`, x, oy - 4); }
+      ctx.beginPath();
+      ctx.moveTo(x, oy);
+      ctx.lineTo(x, oy + layout.height * scale);
+      ctx.stroke();
+      if (step > 1 || m % 5 === 0) {
+        ctx.textAlign = 'center';
+        ctx.fillText(`${m}`, x, oy - 4);
+      }
     }
     for (let m = 0; m <= layout.height; m += step) {
       const y = m2sy(m);
-      ctx.beginPath(); ctx.moveTo(ox, y); ctx.lineTo(ox + layout.width * scale, y); ctx.stroke();
-      if (step > 1 || m % 5 === 0) { ctx.textAlign = 'right'; ctx.fillText(`${m}`, ox - 4, y + 3); }
+      ctx.beginPath();
+      ctx.moveTo(ox, y);
+      ctx.lineTo(ox + layout.width * scale, y);
+      ctx.stroke();
+      if (step > 1 || m % 5 === 0) {
+        ctx.textAlign = 'right';
+        ctx.fillText(`${m}`, ox - 4, y + 3);
+      }
     }
 
-    // Border
     ctx.strokeStyle = '#333';
     ctx.lineWidth = 2;
     ctx.strokeRect(ox, oy, layout.width * scale, layout.height * scale);
 
-    // Walls
     for (const w of layout.walls) {
       const x = m2sx(w.x - w.width / 2);
       const y = m2sy(w.y - w.height / 2);
@@ -80,7 +140,6 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
       ctx.strokeRect(x, y, w.width * scale, w.height * scale);
     }
 
-    // Spots：空闲绿 / 占用红，占用时显示车牌
     for (const s of layout.spots) {
       const x = m2sx(s.x - s.width / 2);
       const y = m2sy(s.y - s.height / 2);
@@ -109,7 +168,6 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
       }
     }
 
-    // Exits
     if (layout.exits) {
       for (const e of layout.exits) {
         const x = m2sx(e.x - e.width / 2);
@@ -123,35 +181,45 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
         ctx.font = `bold ${Math.max(8, scale * 0.35)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(e.name || '出口', x + e.width * scale / 2, y + e.height * scale / 2);
+        ctx.fillText(e.name || '出口', x + (e.width * scale) / 2, y + (e.height * scale) / 2);
       }
     }
 
-    // Start point (用户端隐藏)
     if (layout.startPoint && !hideStartPoint) {
       const sz = Math.max(0.5, layout.startPoint.width ?? 1);
       const half = sz / 2;
       const bx = m2sx(layout.startPoint.x - half);
       const by = m2sy(layout.startPoint.y - half);
-      const bw = sz * scale, bh = sz * scale;
+      const bw = sz * scale;
+      const bh = sz * scale;
       ctx.fillStyle = 'rgba(25,118,210,0.06)';
       ctx.fillRect(bx, by, bw, bh);
       ctx.strokeStyle = 'rgba(25,118,210,0.2)';
-      ctx.lineWidth = 0.5; ctx.setLineDash([3, 3]); ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
+      ctx.lineWidth = 0.5;
+      ctx.setLineDash([3, 3]);
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.setLineDash([]);
       const sx = m2sx(layout.startPoint.x);
       const sy = m2sy(layout.startPoint.y);
       const r = Math.max(5, Math.min(scale * sz * 0.2, 14));
       ctx.fillStyle = '#1976d2';
-      ctx.beginPath(); ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r, sy); ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r, sy); ctx.closePath();
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r);
+      ctx.lineTo(sx + r, sy);
+      ctx.lineTo(sx, sy + r);
+      ctx.lineTo(sx - r, sy);
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
       ctx.fillStyle = '#fff';
       ctx.font = `bold ${Math.max(7, scale * 0.18)}px sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillText('S', sx, sy);
     }
 
-    // Legend
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -163,25 +231,46 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
     ctx.fillStyle = '#555';
     ctx.fillText('空闲', 26, 10);
 
-    ctx.fillStyle = '#ffcdd2';
+    ctx.fillStyle = '#e53935';
     ctx.fillRect(10, 28, 12, 12);
-    ctx.strokeStyle = '#c62828';
+    ctx.strokeStyle = '#b71c1c';
     ctx.strokeRect(10, 28, 12, 12);
     ctx.fillStyle = '#555';
-    ctx.fillText('占用', 26, 28);
+    ctx.fillText(onSpotClick ? '占用(点击找车)' : '占用', 26, 28);
 
     ctx.fillStyle = '#495057';
     ctx.fillRect(10, 46, 12, 12);
     ctx.fillStyle = '#555';
     ctx.fillText('墙/柱', 26, 46);
 
-    // Title
     ctx.fillStyle = '#333';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
     ctx.fillText(layout.name, width - 10, 10);
-  }, [layout, fit, width, height]);
+  }, [layout, fit, width, height, hideStartPoint, onSpotClick]);
 
-  return <canvas ref={canvasRef} className="plr-canvas" style={{ width, height }} />;
+  const handleClick = (e: MouseEvent<HTMLCanvasElement>) => {
+    if (!onSpotClick) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * width;
+    const y = ((e.clientY - rect.top) / rect.height) * height;
+    const { scale, ox, oy } = transformRef.current;
+    if (scale <= 0) return;
+    const mx = (x - ox) / scale;
+    const my = (y - oy) / scale;
+    const spot = hitTestSpot(layout, mx, my, clickOccupiedOnly);
+    if (spot) onSpotClick(spot);
+  };
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className={`plr-canvas ${onSpotClick ? 'plr-canvas--clickable' : ''}`}
+      style={{ width, height }}
+      onClick={handleClick}
+    />
+  );
 }

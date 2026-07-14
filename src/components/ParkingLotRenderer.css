@@ -3,3 +3,6 @@
   border-radius: 8px;
   border: 1px solid #ddd;
 }
+.plr-canvas--clickable {
+  cursor: pointer;
+}

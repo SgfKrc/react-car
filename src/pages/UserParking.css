@@ -110,3 +110,77 @@
   z-index: 100;
   box-shadow: 0 4px 12px rgba(0,0,0,0.2);
 }
+.up-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #888;
+}
+.up-spot-card--clickable {
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.up-spot-card--clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(198, 40, 40, 0.2);
+}
+.up-spot-find-tip {
+  margin-top: 4px;
+  color: #c62828;
+  font-weight: 600;
+}
+.up-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+}
+.up-modal {
+  width: min(360px, 100%);
+  max-height: min(90vh, 720px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px 22px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+}
+.up-modal h3 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  color: #333;
+}
+.up-modal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #666;
+}
+.up-modal-row strong {
+  color: #333;
+  text-align: right;
+}
+.up-modal-desc {
+  margin: 12px 0;
+  font-size: 13px;
+  color: #888;
+  line-height: 1.5;
+}
+.up-modal-status {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: #fff3e0;
+  border-radius: 6px;
+  color: #e65100;
+  font-size: 13px;
+}
+.up-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}

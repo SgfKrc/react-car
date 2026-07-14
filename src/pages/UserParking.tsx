@@ -1,8 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useParkingLotStore } from '../hooks/useParkingLotStore';
 import { ParkingLotRenderer } from '../components/ParkingLotRenderer';
-import { scriptRecorder } from '../services/ScriptRecorder';
+import type { ParkingSpot } from '../types/ParkingLot';
+import { FindCarMiniMap } from '../components/FindCarMiniMap';
+import {
+  getSpotIndex,
+  runFindCarMission,
+  type FindCarStatusPhase,
+} from '../utils/findCarDrive';
 import './UserParking.css';
 
 export function UserParking() {
@@ -10,72 +16,130 @@ export function UserParking() {
   const { getActiveLayout } = useParkingLotStore();
   const lot = getActiveLayout();
 
-  const allScripts = useMemo(() => scriptRecorder.loadScripts(), []);
-  const [navStatus, setNavStatus] = useState<string | null>(null);
+  const [selectedSpot, setSelectedSpot] = useState<ParkingSpot | null>(null);
+  const [running, setRunning] = useState(false);
+  const [statusText, setStatusText] = useState<string | null>(null);
+  const [phase, setPhase] = useState<FindCarStatusPhase | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const totalSpots = lot?.spots.length ?? 0;
-  const occupiedSpots = lot?.spots.filter(s => s.occupied).length ?? 0;
+  const occupiedSpots = lot?.spots.filter((s) => s.occupied).length ?? 0;
 
-  const getScriptName = (id?: string) => {
-    if (!id) return '';
-    const s = allScripts.find(sc => sc.id === id);
-    return s?.name ?? '';
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const openFindCar = (spot: ParkingSpot) => {
+    if (!spot.occupied || running) return;
+    setSelectedSpot(spot);
+    setStatusText(null);
+    setPhase(null);
   };
 
-  const handleNavigate = async (spotId: string) => {
-    if (!lot) return;
-    const spot = lot.spots.find(s => s.id === spotId);
-    if (!spot?.scriptId) return;
-    const script = allScripts.find(s => s.id === spot.scriptId);
-    if (!script) { setNavStatus('脚本不存在'); return; }
+  const closeModal = () => {
+    if (running) return;
+    setSelectedSpot(null);
+    setStatusText(null);
+    setPhase(null);
+  };
 
-    setNavStatus(`导航到 ${spot.number}...`);
-    const ok = await scriptRecorder.play(script, (msg) => {
-      console.log('[导航]', msg);
+  const startFindCar = async () => {
+    if (!selectedSpot || running) return;
+    const index = getSpotIndex(selectedSpot.number);
+    if (index == null) {
+      setStatusText('无法识别车位编号，请使用 A01、A02… 或 1、2…');
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setRunning(true);
+    setPhase('connecting');
+
+    await runFindCarMission(index, {
+      signal: controller.signal,
+      onStatus: (nextPhase: FindCarStatusPhase, message: string) => {
+        setPhase(nextPhase);
+        setStatusText(message);
+      },
     });
-    setNavStatus(ok ? `已到达 ${spot.number}` : '导航中断');
-    setTimeout(() => setNavStatus(null), 3000);
+
+    setRunning(false);
+    abortRef.current = null;
   };
+
+  const cancelFindCar = () => {
+    abortRef.current?.abort();
+  };
+
+  const selectedIndex = selectedSpot ? getSpotIndex(selectedSpot.number) : null;
 
   return (
     <div className="up-page">
       <header className="up-header">
         <h2>🅿 停车场</h2>
         <div className="up-header-links">
-          <button className="btn btn-sm" onClick={() => navigate('/user/find-car')}>🚗 找车</button>
-          <button className="btn btn-sm" onClick={() => navigate('/user/find-exit')}>🚪 寻出口</button>
-          <button className="btn btn-sm btn-outline" onClick={() => navigate('/login')} style={{ marginLeft: 8 }}>
+          <button className="btn btn-sm" onClick={() => navigate('/user/find-car')}>
+            🚗 找车
+          </button>
+          <button className="btn btn-sm" onClick={() => navigate('/user/find-exit')}>
+            🚪 寻出口
+          </button>
+          <button
+            className="btn btn-sm btn-outline"
+            onClick={() => navigate('/login')}
+            style={{ marginLeft: 8 }}
+          >
             🔒 管理员
           </button>
         </div>
       </header>
 
       <div className="up-body">
-        {navStatus && <div className="up-nav-status">{navStatus}</div>}
+        {statusText && !selectedSpot && <div className="up-nav-status">{statusText}</div>}
 
         {!lot && (
           <div className="up-empty">
             <p>暂无当前地图</p>
             <p className="up-empty-sub">请管理员在「停车场管理」中将布局设为当前地图</p>
-            <button className="btn btn-link" onClick={() => navigate('/login')}>管理员登录</button>
+            <button className="btn btn-link" onClick={() => navigate('/login')}>
+              管理员登录
+            </button>
           </div>
         )}
 
         {lot && (
           <>
+            <p className="up-hint">点击红色占用车位可发起找车</p>
             <div className="up-map-wrap">
-              <ParkingLotRenderer layout={lot} width={700} height={500} hideStartPoint />
+              <ParkingLotRenderer
+                layout={lot}
+                width={700}
+                height={500}
+                hideStartPoint
+                clickOccupiedOnly
+                onSpotClick={openFindCar}
+              />
             </div>
 
             <div className="up-stats">
-              <span>总车位: <strong>{totalSpots}</strong></span>
+              <span>
+                总车位: <strong>{totalSpots}</strong>
+              </span>
               <span className="up-dot up-dot-occupied" /> 占用: <strong>{occupiedSpots}</strong>
-              <span className="up-dot up-dot-free" /> 空闲: <strong>{totalSpots - occupiedSpots}</strong>
+              <span className="up-dot up-dot-free" /> 空闲:{' '}
+              <strong>{totalSpots - occupiedSpots}</strong>
             </div>
 
             <div className="up-spot-list">
               {lot.spots.map((s) => (
-                <div key={s.id} className={`up-spot-card ${s.occupied ? 'occ' : 'free'}`}>
+                <div
+                  key={s.id}
+                  className={`up-spot-card ${s.occupied ? 'occ' : 'free'} ${s.occupied ? 'up-spot-card--clickable' : ''}`}
+                  onClick={() => s.occupied && openFindCar(s)}
+                >
                   <span className="up-spot-num">{s.number}</span>
                   {s.occupied ? (
                     <div className="up-spot-car">
@@ -83,18 +147,10 @@ export function UserParking() {
                       <span>首次: {s.carInfo?.firstSeen || s.carInfo?.entryTime || '—'}</span>
                       <span>末次: {s.carInfo?.lastSeen || s.carInfo?.entryTime || '—'}</span>
                       {s.carInfo?.model && <span>车型: {s.carInfo.model}</span>}
+                      <span className="up-spot-find-tip">点击找车</span>
                     </div>
                   ) : (
                     <span className="up-spot-status">🟩 空闲</span>
-                  )}
-                  {s.scriptId && (
-                    <button
-                      className="up-nav-btn"
-                      onClick={() => handleNavigate(s.id)}
-                      title={getScriptName(s.scriptId)}
-                    >
-                      🧭 导航到此
-                    </button>
                   )}
                 </div>
               ))}
@@ -102,6 +158,55 @@ export function UserParking() {
           </>
         )}
       </div>
+
+      {selectedSpot && (
+        <div className="up-overlay" onClick={closeModal}>
+          <div className="up-modal" onClick={(e) => e.stopPropagation()}>
+            <h3>🚗 找车</h3>
+            <p className="up-modal-row">
+              <span>车位</span>
+              <strong>{selectedSpot.number}</strong>
+            </p>
+            <p className="up-modal-row">
+              <span>车牌</span>
+              <strong>{selectedSpot.carInfo?.plate || '未登记'}</strong>
+            </p>
+            <p className="up-modal-desc">
+              小车从当前位置前进至该车位，停留 5 秒后原路返回。
+            </p>
+            {lot && (running || phase) && (
+              <FindCarMiniMap
+                layout={lot}
+                spot={selectedSpot}
+                phase={phase}
+                active={running || phase === 'waiting' || phase === 'returning' || phase === 'going'}
+              />
+            )}
+            {statusText && <p className="up-modal-status">{statusText}</p>}
+            <div className="up-modal-actions">
+              {!running ? (
+                <>
+                  <button type="button" className="btn btn-outline" onClick={closeModal}>
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={startFindCar}
+                    disabled={selectedIndex == null}
+                  >
+                    开始找车
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="btn btn-danger" onClick={cancelFindCar}>
+                  停止
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

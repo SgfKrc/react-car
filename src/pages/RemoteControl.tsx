@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CarBtnComponents } from '../components/CarBtnComponents';
 import { CarRockerComponents } from '../components/CarRockerComponents';
@@ -10,6 +10,7 @@ import { usePlateRecognition } from '../hooks/usePlateRecognition';
 import { useCarPose } from '../hooks/useCarPose';
 import { useTcpConnection } from '../hooks/useTcpConnection';
 import { useScriptPlayback } from '../hooks/useScriptRecord';
+import { scriptRecorder } from '../services/ScriptRecorder';
 import './RemoteControl.css';
 
 enum CtrlModel {
@@ -22,6 +23,8 @@ const TABS = [
   { label: '遥杆', mode: CtrlModel.Rocker, icon: '◎' },
 ];
 
+const PATROL_SCRIPT_KEY = 'remote-patrol-script-id';
+
 export function RemoteControl() {
   const navigate = useNavigate();
   const [nowCtrlModel, setNowCtrlModel] = useState<CtrlModel>(CtrlModel.Rocker);
@@ -30,7 +33,77 @@ export function RemoteControl() {
   const { pose, status: poseStatus } = useCarPose(true);
   const { connected, error, connecting, reconnect, carAddress } = useTcpConnection(false);
   const playback = useScriptPlayback();
-  const ctrlLocked = playback.playing;
+
+  const [patrolScriptId, setPatrolScriptId] = useState<string | null>(
+    () => localStorage.getItem(PATROL_SCRIPT_KEY),
+  );
+  const [patrolEnabled, setPatrolEnabled] = useState(false);
+  const [patrolActive, setPatrolActive] = useState(false);
+  const patrolLoopRef = useRef(false);
+
+  const ctrlLocked = playback.playing || patrolActive;
+
+  useEffect(() => {
+    return () => {
+      patrolLoopRef.current = false;
+      scriptRecorder.stopPlayback();
+      carApi.send(CarEncode.CtrlCarEncode(0, 0));
+    };
+  }, []);
+
+  const handlePatrolScriptChange = (scriptId: string | null) => {
+    setPatrolScriptId(scriptId);
+    if (scriptId) localStorage.setItem(PATROL_SCRIPT_KEY, scriptId);
+    else localStorage.removeItem(PATROL_SCRIPT_KEY);
+  };
+
+  const stopPatrolLoop = () => {
+    patrolLoopRef.current = false;
+    setPatrolEnabled(false);
+    setPatrolActive(false);
+    scriptRecorder.stopPlayback();
+    carApi.send(CarEncode.CtrlCarEncode(0, 0));
+    playback.stopPlayback();
+  };
+
+  const startPatrolLoop = async () => {
+    const script = playback.scripts.find((s) => s.id === patrolScriptId);
+    if (!script) {
+      setPatrolEnabled(false);
+      alert('请先在「轨迹回放」中勾选一个巡逻脚本');
+      return;
+    }
+    if (!connected) {
+      setPatrolEnabled(false);
+      alert('小车未连接，无法开始自动巡逻');
+      return;
+    }
+
+    patrolLoopRef.current = true;
+    setPatrolActive(true);
+
+    while (patrolLoopRef.current) {
+      const ok = await scriptRecorder.play(script, (msg) => carApi.send(msg));
+      if (!ok || !patrolLoopRef.current) break;
+      // 两轮之间稍作停顿
+      await new Promise((r) => setTimeout(r, 400));
+      if (!patrolLoopRef.current) break;
+    }
+
+    carApi.send(CarEncode.CtrlCarEncode(0, 0));
+    setPatrolActive(false);
+    setPatrolEnabled(false);
+    patrolLoopRef.current = false;
+  };
+
+  const handlePatrolToggle = (checked: boolean) => {
+    if (checked) {
+      setPatrolEnabled(true);
+      void startPatrolLoop();
+    } else {
+      stopPatrolLoop();
+    }
+  };
 
   const displayBindings = spotBindings.length > 0 ? spotBindings : bindings;
 
@@ -106,8 +179,11 @@ export function RemoteControl() {
               formatDuration={playback.formatDuration}
               scripts={playback.scripts}
               onPlay={playback.playScript}
-              onStopPlayback={playback.stopPlayback}
+              onStopPlayback={patrolActive ? stopPatrolLoop : playback.stopPlayback}
               disabled={!connected}
+              patrolScriptId={patrolScriptId}
+              onPatrolScriptChange={handlePatrolScriptChange}
+              patrolActive={patrolActive}
             />
 
             <section className="spot-info-panel">
@@ -125,8 +201,14 @@ export function RemoteControl() {
                     .map((item) => {
                       const plateKey = item.plate_no.replace('#', '').trim();
                       const scanTimes = plateTimeByNo.get(plateKey);
-                      const firstSeen = item.plate_first_seen ?? scanTimes?.first;
-                      const lastSeen = item.plate_last_seen ?? scanTimes?.last;
+                      const firstSeen =
+                        item.plate_first_seen ??
+                        scanTimes?.first ??
+                        ('first_seen' in item ? item.first_seen : undefined);
+                      const lastSeen =
+                        item.plate_last_seen ??
+                        scanTimes?.last ??
+                        ('last_seen' in item ? item.last_seen : undefined);
 
                       return (
                       <li key={`${item.aruco_id}-${item.plate_no}`} className="spot-info-item">
@@ -230,26 +312,23 @@ export function RemoteControl() {
             </div>
 
             <p className="ctrl-hint">
-              {playback.playing
-                ? '脚本播放中，可随时停止'
-                : nowCtrlModel === CtrlModel.Rocker
-                  ? '拖动摇杆控制方向，松开自动回中停止'
-                  : '按住方向键移动，松开停止'}
+              {patrolActive
+                ? '自动巡逻中，循环执行巡逻脚本'
+                : playback.playing
+                  ? '脚本播放中，可随时停止'
+                  : nowCtrlModel === CtrlModel.Rocker
+                    ? '拖动摇杆控制方向，松开自动回中停止'
+                    : '按住方向键移动，松开停止'}
             </p>
 
             <label className="tracking-check">
               <input
                 type="checkbox"
-                disabled={ctrlLocked}
-                onChange={(e) => {
-                  if (e.target.checked) {
-                    carApi.send(CarEncode.TrackingOpenEncode());
-                  } else {
-                    carApi.send(CarEncode.TrackingCloseEncode());
-                  }
-                }}
+                checked={patrolEnabled || patrolActive}
+                disabled={!connected || (playback.playing && !patrolActive)}
+                onChange={(e) => handlePatrolToggle(e.target.checked)}
               />
-              <span className="tracking-label">自动循迹</span>
+              <span className="tracking-label">自动巡逻</span>
             </label>
           </div>
         </aside>

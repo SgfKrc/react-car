@@ -60,3 +60,54 @@
 .ufc-plate { font-weight: 700; color: #c62828; font-size: 15px; }
 .ufc-time { color: #666; font-size: 11px; }
 .ufc-model { color: #888; font-size: 12px; }
+.ufc-hint { margin: 0; font-size: 13px; color: #888; }
+.ufc-find-tip { color: #c62828; font-weight: 600; font-size: 12px; margin-top: 2px; }
+.ufc-car-card--clickable { cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+.ufc-car-card--clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(198, 40, 40, 0.2);
+}
+.ufc-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+}
+.ufc-modal {
+  width: min(360px, 100%);
+  max-height: min(90vh, 720px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px 22px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+}
+.ufc-modal h3 { margin: 0 0 16px; font-size: 18px; }
+.ufc-modal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #666;
+}
+.ufc-modal-row strong { color: #333; text-align: right; }
+.ufc-modal-desc { margin: 12px 0; font-size: 13px; color: #888; line-height: 1.5; }
+.ufc-modal-status {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: #fff3e0;
+  border-radius: 6px;
+  color: #e65100;
+  font-size: 13px;
+}
+.ufc-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}

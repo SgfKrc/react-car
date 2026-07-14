@@ -9,6 +9,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from plate_validate import is_valid_plate_no, normalize_plate_no
+
 SERVER_DIR = Path(__file__).resolve().parent
 DEFAULT_LOG_FILE = SERVER_DIR / 'data' / 'spot_bindings.jsonl'
 STABLE_SECONDS = 2.0
@@ -40,11 +42,15 @@ def bind_plates_to_arucos(
     arucos: list[dict[str, Any]],
     max_distance: float = MAX_BIND_DISTANCE_NORM,
 ) -> list[dict[str, Any]]:
-    """每个 ArUco 匹配距离最近且未被占用的车牌（一对一）。"""
-    valid_plates = [
-        p for p in plates
-        if (p.get('plate_no') or '').replace('#', '').strip()
-    ]
+    """每个 ArUco 匹配距离最近且未被占用的合法车牌（一对一）。"""
+    valid_plates = []
+    for p in plates:
+        plate_no = normalize_plate_no(p.get('plate_no'))
+        if not is_valid_plate_no(plate_no):
+            continue
+        item = dict(p)
+        item['plate_no'] = plate_no
+        valid_plates.append(item)
     if not valid_plates or not arucos:
         return []
 
@@ -59,7 +65,7 @@ def bind_plates_to_arucos(
         best_dist = float('inf')
 
         for plate in valid_plates:
-            plate_no = plate['plate_no'].replace('#', '').strip()
+            plate_no = plate['plate_no']
             if plate_no in used_plates:
                 continue
 
@@ -98,8 +104,8 @@ def attach_plate_scan_times(
     """为绑定记录附加车牌首次/末次扫描时间。"""
     times: dict[str, dict[str, str]] = {}
     for record in plate_records:
-        plate_no = (record.get('plate_no') or '').replace('#', '').strip()
-        if not plate_no:
+        plate_no = normalize_plate_no(record.get('plate_no'))
+        if not is_valid_plate_no(plate_no):
             continue
         times[plate_no] = {
             'plate_first_seen': record.get('first_seen', ''),
@@ -109,7 +115,10 @@ def attach_plate_scan_times(
     enriched: list[dict[str, Any]] = []
     for binding in bindings:
         item = dict(binding)
-        plate_no = (item.get('plate_no') or '').replace('#', '').strip()
+        plate_no = normalize_plate_no(item.get('plate_no'))
+        if not is_valid_plate_no(plate_no):
+            continue
+        item['plate_no'] = plate_no
         if plate_no in times:
             item.update(times[plate_no])
         enriched.append(item)

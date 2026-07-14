@@ -9,6 +9,12 @@ interface ScriptPlaybackPanelProps {
   onPlay: (script: CarScript) => void;
   onStopPlayback: () => void;
   disabled?: boolean;
+  /** 当前选为自动巡逻的脚本 ID */
+  patrolScriptId?: string | null;
+  /** 勾选/取消「设为巡逻脚本」 */
+  onPatrolScriptChange?: (scriptId: string | null) => void;
+  /** 自动巡逻进行中（循环播放） */
+  patrolActive?: boolean;
 }
 
 export function ScriptPlaybackPanel({
@@ -19,6 +25,9 @@ export function ScriptPlaybackPanel({
   onPlay,
   onStopPlayback,
   disabled,
+  patrolScriptId = null,
+  onPatrolScriptChange,
+  patrolActive = false,
 }: ScriptPlaybackPanelProps) {
   if (scripts.length === 0) {
     return (
@@ -31,49 +40,74 @@ export function ScriptPlaybackPanel({
     );
   }
 
+  const patrolScript = scripts.find((s) => s.id === patrolScriptId) ?? null;
+
   return (
     <section className="script-record-panel script-playback-panel">
       <div className="script-record-header">
         <span className="script-record-title">轨迹回放</span>
-        {playing && <span className="script-play-dot">PLAY</span>}
+        {patrolActive && <span className="script-play-dot">巡逻中</span>}
+        {!patrolActive && playing && <span className="script-play-dot">PLAY</span>}
       </div>
 
       <p className="script-record-hint">
-        选择已录脚本，控制真实小车按轨迹自动行驶
+        勾选「巡逻脚本」后，开启底部「自动巡逻」将循环执行该轨迹
       </p>
 
-      {playing && (
+      {patrolScript && (
+        <p className="script-patrol-current">
+          当前巡逻脚本：<strong>{patrolScript.name}</strong>
+        </p>
+      )}
+
+      {(playing || patrolActive) && (
         <div className="script-playback-active">
           <div className="script-progress-bar">
             <div className="script-progress-fill" style={{ width: `${playbackProgress * 100}%` }} />
           </div>
           <button type="button" className="btn btn-secondary script-stop-btn" onClick={onStopPlayback}>
-            停止播放
+            {patrolActive ? '停止巡逻播放' : '停止播放'}
           </button>
         </div>
       )}
 
       <ul className="script-list">
-        {scripts.map((script) => (
-          <li key={script.id} className="script-item">
-            <div className="script-item-info">
-              <span className="script-item-name">{script.name}</span>
-              <span className="script-item-meta">
-                {formatDuration(script.duration)} · {script.frames.length} 条
-              </span>
-            </div>
-            <div className="script-item-actions">
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => onPlay(script)}
-                disabled={playing || disabled}
-              >
-                播放
-              </button>
-            </div>
-          </li>
-        ))}
+        {scripts.map((script) => {
+          const isPatrol = patrolScriptId === script.id;
+          return (
+            <li key={script.id} className={`script-item ${isPatrol ? 'script-item--patrol' : ''}`}>
+              <div className="script-item-info">
+                <span className="script-item-name">{script.name}</span>
+                <span className="script-item-meta">
+                  {formatDuration(script.duration)} · {script.frames.length} 条
+                </span>
+                {onPatrolScriptChange && (
+                  <label className="script-patrol-check">
+                    <input
+                      type="checkbox"
+                      checked={isPatrol}
+                      disabled={patrolActive}
+                      onChange={(e) => {
+                        onPatrolScriptChange(e.target.checked ? script.id : null);
+                      }}
+                    />
+                    <span>设为巡逻脚本</span>
+                  </label>
+                )}
+              </div>
+              <div className="script-item-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => onPlay(script)}
+                  disabled={playing || disabled || patrolActive}
+                >
+                  播放
+                </button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
