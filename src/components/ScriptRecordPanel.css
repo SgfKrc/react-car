@@ -1,0 +1,194 @@
+.script-record-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  background: linear-gradient(160deg, #f3f0ff 0%, #ebe6ff 100%);
+  border-radius: 14px;
+  border: 1px solid rgba(103, 58, 183, 0.2);
+  flex-shrink: 0;
+}
+
+.script-record-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.script-record-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #673ab7;
+}
+
+.script-rec-dot,
+.script-play-dot {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  animation: script-pulse 1.2s ease-in-out infinite;
+}
+
+.script-rec-dot {
+  background: #ea4335;
+  color: #fff;
+}
+
+.script-play-dot {
+  background: #673ab7;
+  color: #fff;
+}
+
+@keyframes script-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.script-record-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #666;
+  line-height: 1.45;
+}
+
+.script-record-status {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #c5221f;
+  font-weight: 600;
+}
+
+.script-name-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid rgba(103, 58, 183, 0.25);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  background: #fff;
+}
+
+.script-record-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.script-start-btn {
+  width: 100%;
+}
+
+.script-playback-active {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.script-progress-bar {
+  height: 6px;
+  background: rgba(103, 58, 183, 0.15);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.script-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #673ab7, #9575cd);
+  border-radius: 999px;
+  transition: width 0.1s linear;
+}
+
+.script-stop-btn {
+  align-self: flex-start;
+}
+
+.script-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.script-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 10px;
+  border: 1px solid rgba(103, 58, 183, 0.12);
+}
+
+.script-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.script-item-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.script-item-meta {
+  font-size: 0.72rem;
+  color: #888;
+}
+
+.script-item-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 0.72rem;
+}
+
+.btn-secondary {
+  background: #f0f0f0;
+  color: #555;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn-secondary:hover {
+  background: #e4e4e4;
+}
+
+.btn-danger {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+.btn-danger:hover {
+  background: #f9d0cc;
+}
+
+.rocker-wrap.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.rocker-wrap.disabled::after {
+  content: '播放中，遥杆已锁定';
+  display: block;
+  text-align: center;
+  font-size: 0.72rem;
+  color: #673ab7;
+  margin-top: 6px;
+}

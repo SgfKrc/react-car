@@ -1,0 +1,90 @@
+.script-record-page {
+  align-items: stretch;
+  background: linear-gradient(135deg, #f3f0ff 0%, #ebe6ff 100%);
+}
+
+.script-record-header-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.script-record-header-text h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #2c2c2c;
+}
+
+.script-record-header-text p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.script-record-body {
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 360px);
+  gap: 24px;
+  flex: 1;
+  align-items: start;
+}
+
+.script-record-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.script-ctrl-card,
+.script-guide-card {
+  padding: 20px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(103, 58, 183, 0.08);
+  border: 1px solid rgba(103, 58, 183, 0.12);
+}
+
+.script-ctrl-card h3,
+.script-guide-card h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  color: #673ab7;
+}
+
+.script-ctrl-hint {
+  margin: 0 0 16px;
+  font-size: 0.82rem;
+  color: #888;
+}
+
+.script-ctrl-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.script-record-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 20px;
+}
+
+.script-guide-card ol {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.82rem;
+  color: #666;
+  line-height: 1.7;
+}
+
+@media (max-width: 960px) {
+  .script-record-body {
+    grid-template-columns: 1fr;
+  }
+
+  .script-record-sidebar {
+    position: static;
+  }
+}

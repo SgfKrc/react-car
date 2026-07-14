@@ -1,0 +1,45 @@
+.sim-map-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(103, 58, 183, 0.15);
+  background: #fff;
+}
+
+.sim-map-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sim-map-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #fff;
+}
+
+.sim-map-badge.rec {
+  background: #ea4335;
+  animation: sim-badge-pulse 1.2s ease-in-out infinite;
+}
+
+.sim-map-badge.play {
+  background: #673ab7;
+}
+
+@keyframes sim-badge-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
