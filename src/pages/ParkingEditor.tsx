@@ -58,6 +58,9 @@ export function ParkingEditor() {
   const [wallSW, setWallSW] = useState(String(WALL_DEFAULT_WIDTH));
   const [wallSH, setWallSH] = useState(String(WALL_DEFAULT_HEIGHT));
 
+  const [gridSize, setGridSize] = useState('1');  // grid line spacing (m)
+  const gridSizeNum = Math.max(0.1, Math.min(10, Number(gridSize) || 1));
+
   const [layoutName, setLayoutName] = useState('');
   const [saveMsg, setSaveMsg] = useState('');
 
@@ -76,14 +79,14 @@ export function ParkingEditor() {
   const [heldOverlap, setHeldOverlap] = useState(false);
   const heldOrigRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  /* ── Recalc scale on resize / lot change ── */
+  /* ── Recalc scale on resize / lot change (no upper cap, fills container) ── */
   useEffect(() => {
     const calc = () => {
       const el = containerRef.current;
       if (!el) return;
       const cw = el.clientWidth;
       const ch = el.clientHeight;
-      const s = Math.min((cw - PADDING * 2) / lotW, (ch - PADDING * 2) / lotH, 64);
+      const s = Math.min((cw - PADDING * 2) / lotW, (ch - PADDING * 2) / lotH);
       setScale(Math.max(s, 6));
       setCanvasPx({ w: cw, h: ch });
     };
@@ -91,7 +94,7 @@ export function ParkingEditor() {
     const ro = new ResizeObserver(calc);
     if (containerRef.current) ro.observe(containerRef.current);
     return () => ro.disconnect();
-  }, [lotW, lotH]);
+  }, [lotW, lotH, gridSizeNum]);
 
   const m2s = useCallback(
     (mx: number, my: number) => ({ sx: PADDING + mx * scale, sy: PADDING + my * scale }),
@@ -224,7 +227,7 @@ export function ParkingEditor() {
     cvs.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    ctx.fillStyle = '#f5f5f5';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
     const L = PADDING, T = PADDING;
@@ -237,16 +240,31 @@ export function ParkingEditor() {
     ctx.lineWidth = 1;
     ctx.fillStyle = '#999';
     ctx.font = '10px sans-serif';
-    for (let m = 0; m <= lotW; m++) {
+    // Grid lines with custom spacing (integer steps, final boundary auto-added)
+    const gs = gridSizeNum;
+    const fmt = (v: number) => (Math.abs(v - Math.round(v)) < 0.001 ? Math.round(v) + 'm' : v.toFixed(1) + 'm');
+    const maxCols = Math.floor(lotW / gs);
+    for (let i = 0; i <= maxCols; i++) {
+      const m = i * gs;
       const x = PADDING + m * scale;
       ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, B2); ctx.stroke();
-      ctx.textAlign = 'center'; ctx.fillText(`${m}m`, x, T - 6);
+      ctx.textAlign = 'center'; ctx.fillText(fmt(m), x, T - 6);
     }
-    for (let m = 0; m <= lotH; m++) {
+    // Final boundary grid line at exact lotW
+    const lastColX = PADDING + lotW * scale;
+    ctx.beginPath(); ctx.moveTo(lastColX, T); ctx.lineTo(lastColX, B2); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillText(fmt(lotW), lastColX, T - 6);
+
+    const maxRows = Math.floor(lotH / gs);
+    for (let j = 0; j <= maxRows; j++) {
+      const m = j * gs;
       const y = PADDING + m * scale;
       ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
-      ctx.textAlign = 'right'; ctx.fillText(`${m}m`, L - 6, y + 4);
+      ctx.textAlign = 'right'; ctx.fillText(fmt(m), L - 6, y + 4);
     }
+    const lastRowY = PADDING + lotH * scale;
+    ctx.beginPath(); ctx.moveTo(L, lastRowY); ctx.lineTo(R, lastRowY); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(fmt(lotH), L - 6, lastRowY + 4);
 
     ctx.strokeStyle = '#333';
     ctx.lineWidth = 2;
@@ -627,8 +645,8 @@ export function ParkingEditor() {
   }, []);
 
   const applyLotSize = useCallback(() => {
-    setLotW(Math.max(5, Math.min(200, Number(lotWInput) || 20)));
-    setLotH(Math.max(5, Math.min(200, Number(lotHInput) || 15)));
+    setLotW(Math.max(0.5, Math.min(200, Number(lotWInput) || 20)));
+    setLotH(Math.max(0.5, Math.min(200, Number(lotHInput) || 15)));
   }, [lotWInput, lotHInput]);
 
   /* ── Keyboard ── */
@@ -671,6 +689,15 @@ export function ParkingEditor() {
               <button className="btn btn-sm" onClick={applyLotSize}>应用</button>
             </div>
             <p className="ped-note">设置后点击"应用"更新地图大小</p>
+          </section>
+
+          <section className="ped-section">
+            <h3>网格</h3>
+            <div className="ped-row">
+              <label>间距(m) <input value={gridSize} onChange={e => setGridSize(e.target.value)} className="ped-input-sm" /></label>
+              <span className="ped-note" style={{ fontSize: 11 }}>{gridSizeNum}m</span>
+            </div>
+            <p className="ped-note">网格线间距（0.1~10m），小地图自动放大占满屏幕</p>
           </section>
 
           <section className="ped-section">

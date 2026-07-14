@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CarDirection } from '../protocol/CarEnum';
 import { CarEncode } from '../protocol/CarEncode';
 import { carApi } from '../tcp/CarApi';
@@ -55,15 +55,67 @@ export function useScriptRecord(onSimControl: (control: SimControl) => void, onS
   const state = useScriptState();
   const [scriptName, setScriptName] = useState('');
 
+  // ── Virtual time: only advances during active actions, skips idle gaps ──
+  const virtualTimeRef = useRef(0);
+  const actionStartRealRef = useRef(0);
+  const inActionRef = useRef(false);
+  const lastActionTypeRef = useRef<'move' | 'rotate' | 'stop' | null>(null);
+
+  const recordFrame = useCallback((
+    message: string,
+    speedX?: number,
+    speedY?: number,
+    rotate?: CarDirection | null,
+  ) => {
+    if (!scriptRecorder.isRecording()) return;
+
+    const now = performance.now();
+    const isStop = (speedX === 0 && speedY === 0 && !rotate) ||
+                   directionIsStop(rotate);
+
+    // ── Auto-insert 0.5s stop between different non-stop action types ──
+    if (!isStop) {
+      const newType = rotate ? 'rotate' : 'move';
+      const lastType = lastActionTypeRef.current;
+      if (lastType && lastType !== 'stop' && lastType !== newType) {
+        virtualTimeRef.current += 500;
+        scriptRecorder.record(
+          CarEncode.ButtonCarEncode(CarDirection.Stop),
+          undefined, undefined, null,
+          Math.round(virtualTimeRef.current),
+        );
+      }
+      lastActionTypeRef.current = newType;
+    } else {
+      lastActionTypeRef.current = 'stop';
+    }
+
+    if (isStop && inActionRef.current) {
+      // Stopping an action → accumulate the action duration
+      virtualTimeRef.current += now - actionStartRealRef.current;
+      inActionRef.current = false;
+    } else if (!isStop && !inActionRef.current) {
+      // Starting a new action → use current virtual time (no idle gap)
+      actionStartRealRef.current = now;
+      inActionRef.current = true;
+    } else if (!isStop && inActionRef.current) {
+      // Changing within action → accumulate elapsed time
+      virtualTimeRef.current += now - actionStartRealRef.current;
+      actionStartRealRef.current = now;
+    }
+
+    scriptRecorder.record(message, speedX, speedY, rotate, Math.round(virtualTimeRef.current));
+  }, []);
+
   const handleSpeed = useCallback(
     (speedX: number, speedY: number) => {
       onSimControl({ speedX, speedY, rotate: null });
       if (scriptRecorder.isRecording()) {
         const message = CarEncode.CtrlCarEncode(speedX, speedY);
-        scriptRecorder.record(message, speedX, speedY);
+        recordFrame(message, speedX, speedY);
       }
     },
-    [onSimControl],
+    [onSimControl, recordFrame],
   );
 
   const handleButton = useCallback(
@@ -85,19 +137,26 @@ export function useScriptRecord(onSimControl: (control: SimControl) => void, onS
 
       if (scriptRecorder.isRecording()) {
         const message = CarEncode.ButtonCarEncode(direction);
-        scriptRecorder.record(message, undefined, undefined, rotate);
+        recordFrame(message, undefined, undefined, rotate);
       }
     },
-    [onSimControl],
+    [onSimControl, recordFrame],
   );
 
   const startRecording = useCallback(() => {
     onSimReset();
     scriptRecorder.startRecording();
+    virtualTimeRef.current = 0;
+    inActionRef.current = false;
     state.refresh();
   }, [onSimReset, state]);
 
   const stopRecording = useCallback(() => {
+    // Finalize any pending action
+    if (inActionRef.current) {
+      virtualTimeRef.current += performance.now() - actionStartRealRef.current;
+      inActionRef.current = false;
+    }
     onSimControl(STOP_CONTROL);
     const script = scriptRecorder.stopRecording(scriptName);
     setScriptName('');
@@ -106,6 +165,7 @@ export function useScriptRecord(onSimControl: (control: SimControl) => void, onS
   }, [scriptName, onSimControl, state]);
 
   const cancelRecording = useCallback(() => {
+    inActionRef.current = false;
     onSimControl(STOP_CONTROL);
     scriptRecorder.cancelRecording();
     state.refresh();
@@ -153,6 +213,10 @@ export function useScriptRecord(onSimControl: (control: SimControl) => void, onS
     exportScript,
     formatDuration,
   };
+}
+
+function directionIsStop(rotate?: CarDirection | null): boolean {
+  return rotate === CarDirection.Stop || rotate === CarDirection.Brake || rotate === null;
 }
 
 /** 车牌遥控页：真实小车播放 */

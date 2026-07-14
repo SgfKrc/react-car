@@ -24,7 +24,7 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
     canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const PAD = 20;
+    const PAD = 8;
     const availW = width - PAD * 2;
     const availH = height - PAD * 2;
     const scale = fit
@@ -38,7 +38,7 @@ export function ParkingLotRenderer({ layout, fit = true, width = 420, height = 4
     const m2sy = (my: number) => oy + my * scale;
 
     // Background
-    ctx.fillStyle = '#f7f5f2';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
 
     // Lot bg

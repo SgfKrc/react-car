@@ -8,7 +8,9 @@
 
 .video-panel--large {
   flex: 1;
-  gap: 16px;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .video-frame {
@@ -22,10 +24,9 @@
 
 .video-frame--large {
   width: 100%;
-  height: auto;
+  flex: 1;
+  min-height: 0;
   aspect-ratio: 16 / 10;
-  min-height: 360px;
-  max-height: min(70vh, 560px);
   border-radius: 14px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }

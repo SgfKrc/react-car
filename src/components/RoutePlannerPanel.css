@@ -1,0 +1,147 @@
+.route-planner-panel {
+  padding: 12px 14px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(103, 58, 183, 0.08);
+  border: 1px solid rgba(103, 58, 183, 0.12);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.route-planner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.route-planner-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #673ab7;
+}
+
+.route-planner-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(103, 58, 183, 0.12);
+  color: #673ab7;
+}
+
+.route-planner-badge.ok {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.route-planner-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #999;
+}
+
+.route-planner-row {
+  display: flex;
+  gap: 6px;
+}
+
+.route-planner-row .route-planner-btn {
+  flex: 1;
+}
+
+.route-planner-btn {
+  padding: 7px 4px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  color: #444;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.route-planner-btn:hover:not(:disabled) {
+  border-color: #673ab7;
+  color: #673ab7;
+  background: #f3f0ff;
+}
+
+.route-planner-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.route-planner-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.route-planner-btn.active {
+  border-color: #673ab7;
+  background: #673ab7;
+  color: #fff;
+}
+
+.route-planner-btn.primary {
+  border-color: #2e7d32;
+  background: #2e7d32;
+  color: #fff;
+}
+
+.route-planner-btn.primary:hover:not(:disabled) {
+  background: #1b5e20;
+  border-color: #1b5e20;
+  color: #fff;
+}
+
+.route-planner-btn.pulse {
+  animation: route-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes route-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(46, 125, 50, 0); }
+}
+
+.route-planner-btn.danger {
+  border-color: #c62828;
+  color: #c62828;
+}
+
+.route-planner-btn.danger:hover:not(:disabled) {
+  background: #ffebee;
+  border-color: #b71c1c;
+}
+
+.route-planner-undo {
+  text-align: center;
+}
+
+.route-planner-link {
+  background: none;
+  border: none;
+  color: #1565c0;
+  font-size: 0.72rem;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.route-planner-link:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.route-planner-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.route-planner-status {
+  margin: 0;
+  font-size: 0.68rem;
+  color: #888;
+  line-height: 1.4;
+  word-break: break-all;
+}

@@ -224,7 +224,7 @@ export function RemoteControl() {
               {nowCtrlModel === CtrlModel.Button && <CarBtnComponents />}
               {nowCtrlModel === CtrlModel.Rocker && (
                 <div className={`rocker-wrap ${ctrlLocked ? 'disabled' : ''}`}>
-                  <CarRockerComponents size={220} />
+                  <CarRockerComponents size={170} />
                 </div>
               )}
             </div>

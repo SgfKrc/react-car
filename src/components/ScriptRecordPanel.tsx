@@ -46,10 +46,6 @@ export function ScriptRecordPanel({
         {playing && <span className="script-play-dot">PREVIEW</span>}
       </div>
 
-      <p className="script-record-hint">
-        用方向按钮在地图上模拟轨迹（不控制真实小车），录好后到「单独控制」页播放
-      </p>
-
       {recording ? (
         <div className="script-record-active">
           <p className="script-record-status">

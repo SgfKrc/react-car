@@ -1,0 +1,132 @@
+.script-preset-panel {
+  padding: 12px 14px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(103, 58, 183, 0.08);
+  border: 1px solid rgba(103, 58, 183, 0.12);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.script-preset-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.script-preset-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #673ab7;
+}
+
+.script-preset-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.script-preset-actions .script-preset-btn {
+  flex: 1;
+}
+
+.script-preset-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.script-preset-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #666;
+  min-width: 32px;
+  flex-shrink: 0;
+}
+
+.script-preset-input-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.script-preset-input {
+  width: 50px;
+  padding: 4px 6px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  text-align: center;
+  background: #fafafa;
+}
+
+.script-preset-input:focus {
+  outline: none;
+  border-color: #673ab7;
+  background: #fff;
+}
+
+.script-preset-unit {
+  font-size: 0.72rem;
+  color: #888;
+  min-width: 14px;
+}
+
+.script-preset-btn {
+  flex: 1;
+  padding: 8px 4px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.script-preset-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.script-preset-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.script-preset-btn.forward {
+  background: #43a047;
+}
+.script-preset-btn.forward:hover:not(:disabled) {
+  background: #388e3c;
+}
+
+.script-preset-btn.backward {
+  background: #e53935;
+}
+.script-preset-btn.backward:hover:not(:disabled) {
+  background: #c62828;
+}
+
+.script-preset-btn.rotate-left {
+  background: #ff8f00;
+}
+.script-preset-btn.rotate-left:hover:not(:disabled) {
+  background: #e65100;
+}
+
+.script-preset-btn.rotate-right {
+  background: #ff8f00;
+}
+.script-preset-btn.rotate-right:hover:not(:disabled) {
+  background: #e65100;
+}
+
+.script-preset-btn.stop {
+  background: #546e7a;
+}
+.script-preset-btn.stop:hover:not(:disabled) {
+  background: #37474f;
+}

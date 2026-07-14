@@ -71,9 +71,9 @@ class ScriptRecorderService {
     return true;
   }
 
-  record(message: string, speedX?: number, speedY?: number, rotate?: CarDirection | null) {
+  record(message: string, speedX?: number, speedY?: number, rotate?: CarDirection | null, timeOverride?: number) {
     if (!this.recording) return;
-    const t = Math.round(performance.now() - this.startTime);
+    const t = timeOverride ?? Math.round(performance.now() - this.startTime);
     const last = this.frames[this.frames.length - 1];
     if (last && last.message === message && t - last.t < 40) return;
     this.frames.push({ t, message, speedX, speedY, rotate });
@@ -169,14 +169,14 @@ class ScriptRecorderService {
         }
         if (signal.aborted) break;
 
-        if (frame.speedX !== undefined || frame.speedY !== undefined) {
+        if (frame.rotate != null) {
+          onControl({ speedX: 0, speedY: 0, rotate: frame.rotate });
+        } else {
           onControl({
             speedX: frame.speedX ?? 0,
             speedY: frame.speedY ?? 0,
             rotate: null,
           });
-        } else {
-          onControl({ speedX: 0, speedY: 0, rotate: frame.rotate ?? null });
         }
 
         this.playbackProgress = script.duration > 0 ? frame.t / script.duration : 1;

@@ -13,7 +13,7 @@ export interface SimControl {
   rotate: CarDirection | null;
 }
 
-const MAX_V = 1.5;
+const MAX_V = 0.3;
 const MAX_OMEGA = 1.8;
 const TRAIL_MIN_DIST = 0.04;
 const INITIAL_THETA = Math.PI / 2;
@@ -39,6 +39,15 @@ export function useCarSimulation() {
     controlRef.current = { speedX: 0, speedY: 0, rotate: null };
     setPose(origin);
     setTrail([{ x: 0, y: 0 }]);
+    lastTimeRef.current = 0;
+  }, []);
+
+  const resetTo = useCallback((x: number, y: number, theta: number) => {
+    const pose: SimPose = { x, y, theta };
+    poseRef.current = pose;
+    controlRef.current = { speedX: 0, speedY: 0, rotate: null };
+    setPose(pose);
+    setTrail([{ x, y }]);
     lastTimeRef.current = 0;
   }, []);
 
@@ -93,5 +102,5 @@ export function useCarSimulation() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  return { pose, trail, setControl, reset };
+  return { pose, trail, setControl, reset, resetTo };
 }

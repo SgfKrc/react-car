@@ -1,34 +1,39 @@
-.remote-control {
+.remote-control.page {
   align-items: stretch;
   background: linear-gradient(135deg, #f5f0eb 0%, #ebe4dc 100%);
+  height: 100vh;
+  overflow: hidden;
+  padding: 16px 24px;
 }
 
 .remote-header {
   display: flex;
   align-items: center;
   gap: 20px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .remote-header-text h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   color: #2c2c2c;
 }
 
 .remote-header-text p {
-  margin: 4px 0 0;
-  font-size: 0.85rem;
+  margin: 2px 0 0;
+  font-size: 0.78rem;
   color: #888;
 }
 
 .remote-body {
   display: grid;
   grid-template-columns: minmax(280px, 360px) 1fr;
-  gap: 24px;
+  gap: 16px;
   flex: 1;
   align-items: stretch;
   min-height: 0;
+  overflow: hidden;
 }
 
 /* 左侧操控卡片 */
@@ -36,12 +41,13 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 24px 20px;
+  padding: 16px 16px 12px;
   background: #fff;
   border-radius: 20px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
   border: 1px solid rgba(255, 140, 66, 0.12);
   min-height: 0;
+  overflow: hidden;
 }
 
 .ctrl-card-header {
@@ -49,8 +55,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 10px;
   flex-shrink: 0;
 }
 
@@ -114,18 +120,31 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   min-height: 0;
-  margin-bottom: 16px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  padding-right: 4px;
+}
+
+.info-stack::-webkit-scrollbar {
+  width: 4px;
+}
+.info-stack::-webkit-scrollbar-thumb {
+  background: #ddd;
+  border-radius: 4px;
+}
+.info-stack::-webkit-scrollbar-thumb:hover {
+  background: #bbb;
 }
 
 .tcp-info-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  padding: 14px 16px;
+  padding: 10px 14px;
   background: linear-gradient(160deg, #fff8f0 0%, #fff0e6 100%);
   border-radius: 14px;
   border: 1px solid rgba(255, 140, 66, 0.22);
@@ -181,9 +200,9 @@
 .pose-info-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  padding: 14px 16px;
+  padding: 10px 14px;
   background: linear-gradient(160deg, #f0f7ff 0%, #e8f0fa 100%);
   border-radius: 14px;
   border: 1px solid rgba(66, 133, 244, 0.18);
@@ -262,9 +281,9 @@
 .spot-info-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
-  padding: 16px;
+  padding: 10px 14px;
   background: linear-gradient(160deg, #eef6ff 0%, #e3f0fb 100%);
   border-radius: 14px;
   border: 1px solid rgba(66, 165, 245, 0.22);
@@ -309,15 +328,15 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 200px;
+  gap: 4px;
+  max-height: 120px;
   overflow-y: auto;
 }
 
 .spot-info-item {
-  padding: 10px 12px;
+  padding: 6px 10px;
   background: rgba(255, 255, 255, 0.8);
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid rgba(66, 165, 245, 0.15);
 }
 
@@ -364,11 +383,11 @@
 .spot-info-times {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-top: 6px;
-  font-size: 0.72rem;
+  gap: 1px;
+  margin-top: 3px;
+  font-size: 0.68rem;
   color: #666;
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 .spot-info-empty {
@@ -384,13 +403,12 @@
 
 /* 车牌信息 */
 .plate-info-panel {
-  flex: 1;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
-  min-height: 120px;
-  padding: 16px;
+  padding: 10px 14px;
   background: linear-gradient(160deg, #faf8f6 0%, #f3ede6 100%);
   border-radius: 14px;
   border: 1px solid rgba(255, 140, 66, 0.15);
@@ -433,18 +451,18 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  flex: 1;
+  gap: 4px;
+  max-height: 100px;
   overflow-y: auto;
 }
 
 .plate-info-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 3px;
+  padding: 6px 10px;
   background: #fff;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
@@ -499,7 +517,6 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  margin-top: auto;
 }
 
 .ctrl-area {
@@ -507,11 +524,10 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 240px;
 }
 
 .rocker-wrap {
-  padding: 20px;
+  padding: 12px;
   background: radial-gradient(circle at center, #fafafa 0%, #f0ebe6 100%);
   border-radius: 50%;
   box-shadow:
@@ -520,23 +536,23 @@
 }
 
 .ctrl-hint {
-  margin-top: 12px;
-  font-size: 12px;
+  margin-top: 6px;
+  font-size: 11px;
   color: #999;
   text-align: center;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .tracking-check {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 10px 16px;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 14px;
   background: #faf8f6;
   border-radius: 10px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   width: 100%;
   justify-content: center;
   transition: background 0.2s;
@@ -562,19 +578,21 @@
 .video-card {
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: 14px 16px;
   background: #fff;
   border-radius: 20px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
   border: 1px solid rgba(255, 140, 66, 0.12);
   min-height: 0;
+  overflow: hidden;
 }
 
 .video-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .video-card-title {
@@ -601,16 +619,21 @@
   50% { opacity: 0.75; }
 }
 
-/* 左侧按钮网格稍放大 */
+/* 左侧按钮网格 */
 .remote-control .car-btn-grid {
-  width: 220px;
-  height: 220px;
-  gap: 10px;
+  width: 180px;
+  height: 180px;
+  gap: 8px;
 }
 
 .remote-control .car-btn {
-  font-size: 17px;
+  font-size: 15px;
   border-radius: 10px;
+}
+
+.remote-control .rocker-wrap .rocker-canvas {
+  width: 170px !important;
+  height: 170px !important;
 }
 
 @media (max-width: 900px) {
