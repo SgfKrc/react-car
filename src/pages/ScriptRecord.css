@@ -1,0 +1,144 @@
+.script-record-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f3f0ff 0%, #ebe6ff 100%);
+}
+
+.script-record-header-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 24px;
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.6);
+  border-bottom: 1px solid rgba(103, 58, 183, 0.1);
+}
+
+.script-record-header-text h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #2c2c2c;
+}
+
+.script-record-header-text p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+/* ── Body: fills remaining height, no scroll ── */
+.script-record-body {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  padding: 16px 24px 24px;
+  overflow: hidden;
+}
+
+/* ── Main: map fills all available space ── */
+.script-record-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.script-record-main .sim-map-wrap {
+  flex: 1;
+  display: flex;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.script-record-main .sim-map-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+/* ── Sidebar: scrollable internally if needed ── */
+.script-record-sidebar {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+/* ── Shared card style ── */
+.script-ctrl-card,
+.script-guide-card,
+.script-lot-section {
+  padding: 14px 16px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(103, 58, 183, 0.08);
+  border: 1px solid rgba(103, 58, 183, 0.12);
+  flex-shrink: 0;
+}
+
+.script-ctrl-card h3,
+.script-guide-card h3,
+.script-lot-section h3 {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: #673ab7;
+}
+
+.script-ctrl-hint {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.script-ctrl-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Parking lot section ── */
+.script-lot-select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.script-lot-info {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #666;
+}
+
+/* ── Usage guide ── */
+.script-guide-card ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.75rem;
+  color: #666;
+  line-height: 1.6;
+}
+
+/* ── Responsive ── */
+@media (max-width: 960px) {
+  .script-record-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .script-record-sidebar {
+    width: 100%;
+    overflow-y: visible;
+  }
+
+  .script-record-main {
+    min-height: 300px;
+  }
+}

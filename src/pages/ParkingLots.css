@@ -1,0 +1,210 @@
+.pl-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: #f5f5f5;
+}
+.pl-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: #fff;
+  border-bottom: 1px solid #ddd;
+  flex-shrink: 0;
+}
+.pl-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.pl-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── Sidebar ── */
+.pl-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: #fff;
+  border-right: 1px solid #ddd;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pl-sidebar h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pl-empty {
+  color: #999;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.pl-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+}
+.pl-empty-state .btn {
+  width: 100%;
+}
+.pl-layout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pl-layout-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  background: #fafafa;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  transition: background 0.1s;
+}
+.pl-layout-item:hover { background: #fff3e0; }
+.pl-layout-item.active {
+  background: #ff8c42;
+  color: #fff;
+  border-color: #e07a30;
+}
+.pl-layout-name { font-weight: 600; }
+.pl-layout-meta { font-size: 11px; opacity: 0.75; }
+.pl-summary {
+  font-size: 13px;
+  color: #555;
+  line-height: 1.7;
+  padding: 10px;
+  background: #f9f9f9;
+  border-radius: 6px;
+}
+.pl-summary p { margin: 0; }
+
+/* ── Main area ── */
+.pl-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+.pl-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #999;
+  font-size: 16px;
+  min-height: 300px;
+}
+
+/* ── Spot grid ── */
+.pl-spot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.pl-spot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  border: 1px solid #ddd;
+}
+.pl-spot-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.pl-spot-card.vacant {
+  background: #e8f5e9;
+  border-color: #c8e6c9;
+}
+.pl-spot-card.occupied {
+  background: #ffebee;
+  border-color: #ffcdd2;
+}
+.pl-spot-num {
+  font-size: 16px;
+  font-weight: 700;
+  color: #333;
+}
+.pl-spot-status {
+  font-size: 12px;
+}
+.pl-spot-car {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: #555;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(0,0,0,0.08);
+}
+
+/* ── Modal ── */
+.pl-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.pl-modal {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  width: 360px;
+  max-width: 90vw;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+}
+.pl-modal h3 {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+.pl-modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 13px;
+  gap: 8px;
+}
+.pl-modal-row span:first-child {
+  white-space: nowrap;
+  color: #555;
+}
+.pl-modal-row input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 13px;
+  max-width: 220px;
+}
+.pl-modal-time {
+  font-size: 12px;
+  color: #888;
+  margin: 8px 0;
+}
+.pl-modal-close {
+  width: 100%;
+  margin-top: 8px;
+}

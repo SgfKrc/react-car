@@ -1,0 +1,153 @@
+.mapping-page {
+  align-items: stretch;
+  background: linear-gradient(135deg, #f0f7f0 0%, #e8f0e8 100%);
+}
+
+.mapping-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.mapping-header-text h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #2c2c2c;
+}
+
+.mapping-header-text p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.mapping-body {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) 1fr;
+  gap: 24px;
+  flex: 1;
+  align-items: start;
+}
+
+.mapping-sidebar {
+  position: sticky;
+  top: 20px;
+}
+
+.mapping-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mapping-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 1100px) {
+  .mapping-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mapping-pose-card,
+.mapping-rocker-card,
+.mapping-guide-card {
+  padding: 20px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.mapping-pose-card h3,
+.mapping-rocker-card h3,
+.mapping-guide-card h3 {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: #2e7d32;
+  letter-spacing: 0.05em;
+}
+
+.mapping-rocker-hint {
+  margin: 0 0 16px;
+  font-size: 12px;
+  color: #999;
+  text-align: center;
+}
+
+.mapping-rocker-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at center, #fafafa 0%, #f0ebe6 100%);
+  border-radius: 50%;
+  width: fit-content;
+  margin: 0 auto;
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.06),
+    0 4px 20px rgba(46, 125, 50, 0.12);
+}
+
+.mapping-pose-status {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #888;
+}
+
+.mapping-pose-status.err {
+  color: #c62828;
+}
+
+.mapping-pose-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.mapping-pose-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: #f5f5f5;
+  border-radius: 10px;
+}
+
+.mapping-pose-grid span {
+  font-size: 11px;
+  color: #888;
+}
+
+.mapping-pose-grid strong {
+  font-size: 16px;
+  color: #2c2c2c;
+}
+
+.mapping-pose-empty {
+  margin: 0;
+  color: #bbb;
+  font-size: 14px;
+}
+
+.mapping-guide-card ol {
+  margin: 0;
+  padding-left: 20px;
+  color: #555;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+@media (max-width: 900px) {
+  .mapping-body {
+    grid-template-columns: 1fr;
+  }
+
+  .mapping-sidebar {
+    position: static;
+  }
+}

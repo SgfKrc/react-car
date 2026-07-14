@@ -1,0 +1,86 @@
+.mecanum-page {
+  align-items: stretch;
+}
+
+.mecanum-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.mecanum-header h2 {
+  margin: 0;
+}
+
+.mecanum-warn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  background: #fff3cd;
+  border: 1px solid #ffeeba;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #856404;
+}
+
+.mecanum-body {
+  display: flex;
+  gap: 24px;
+  flex: 1;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.mecanum-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 280px;
+}
+
+.sliders-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider-label {
+  width: 40px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.slider-row input[type='range'] {
+  flex: 1;
+}
+
+.slider-value {
+  width: 36px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.rocker-block,
+.actions-block {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+
+.actions-block {
+  gap: 12px;
+}

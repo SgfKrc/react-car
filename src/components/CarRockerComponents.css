@@ -1,0 +1,7 @@
+.rocker-canvas {
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+  border-radius: 50%;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
+}
